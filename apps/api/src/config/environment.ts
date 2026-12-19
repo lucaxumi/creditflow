@@ -4,6 +4,9 @@ export interface AppConfig {
   readonly databaseUrl: string;
   readonly port: number;
   readonly host: '127.0.0.1' | '0.0.0.0';
+  readonly jwtSecret: string;
+  readonly authOrigins: readonly string[];
+  readonly localHttp: boolean;
   readonly nodeEnv: 'development' | 'test' | 'production';
 }
 
@@ -40,5 +43,36 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env): AppConfig
   if (nodeEnv !== 'development' && nodeEnv !== 'test' && nodeEnv !== 'production') {
     throw new Error('NODE_ENV must be development, test or production');
   }
-  return Object.freeze({ databaseUrl, port, host, nodeEnv });
+  const jwtSecret = env.AUTH_JWT_SECRET ?? '';
+  if (!/^[0-9a-f]{64}$/.test(jwtSecret)) {
+    throw new Error('AUTH_JWT_SECRET must contain 32 random bytes encoded in hex');
+  }
+  const localHttp = env.AUTH_LOCAL_HTTP === '1';
+  if (env.AUTH_LOCAL_HTTP !== '1' && env.AUTH_LOCAL_HTTP !== '0') {
+    throw new Error('AUTH_LOCAL_HTTP must be explicitly 0 or 1');
+  }
+  const authOrigins = (env.AUTH_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim());
+  for (const origin of authOrigins) {
+    try {
+      const parsed = new URL(origin);
+      if (
+        parsed.origin !== origin ||
+        (localHttp
+          ? parsed.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(parsed.hostname)
+          : parsed.protocol !== 'https:')
+      )
+        throw new Error();
+    } catch {
+      throw new Error('AUTH_ALLOWED_ORIGINS must contain exact trusted origins');
+    }
+  }
+  return Object.freeze({
+    databaseUrl,
+    port,
+    host,
+    nodeEnv,
+    jwtSecret,
+    authOrigins: Object.freeze(authOrigins),
+    localHttp,
+  });
 }

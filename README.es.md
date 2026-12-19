@@ -1,6 +1,6 @@
 # CreditFlow
 
-**Estado:** Fase 4 — entorno ejecutable local. Solo están disponibles la pantalla de estado y los endpoints de salud.
+**Estado:** Fase 5A — backend de identidad y entorno ejecutable local. La interfaz sigue mostrando el estado del entorno.
 
 Plataforma web de portafolio para gestionar solicitudes de crédito simuladas, desde el registro del cliente hasta una decisión humana y auditada. No pertenece a ningún banco ni realiza operaciones financieras reales.
 
@@ -31,7 +31,7 @@ Consultar [documentación y diagramas editables](docs/architecture/README.md). L
 - Ejecutar `python3 scripts/check_docs.py` desde la raíz para validar enlaces locales, XML de diagramas y trazabilidad.
 - Material original bajo [licencia MIT](LICENSE); las dependencias y materiales de terceros conservan sus respectivas licencias.
 
-Próximo hito: Fase 5, autenticación, roles y módulos de negocio del backend. El entorno ejecutable no permite gestionar créditos todavía.
+Próximo hito: Fase 5B, clientes, asignaciones, productos y simulación. El entorno ejecutable no permite gestionar créditos todavía.
 
 ## Fase 3 — persistencia
 
@@ -40,3 +40,7 @@ Próximo hito: Fase 5, autenticación, roles y módulos de negocio del backend. 
 ## Fase 4 — entorno ejecutable
 
 [Guía técnica y de desarrollo](docs/development/README.md) · [Decisión de actualización de Prisma](docs/development/adr-013-orm-upgrade.md).
+
+## Fase 5A — identidad
+
+[Contratos de API, seguridad, pruebas y alta del administrador](docs/implementation/identity.md). Si ya tienes un .env de Fase 4, actualízalo con `npm run env:init -- --upgrade-auth` antes de reconstruir. Solo cuentas sintéticas.

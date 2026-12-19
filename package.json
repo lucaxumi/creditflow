@@ -21,17 +21,18 @@
     "lint": "eslint apps/api/src apps/api/test apps/web/src apps/web/test scripts --ext .ts,.tsx,.mjs",
     "format": "prettier --write \"apps/{api,web}/{src,test}/**/*.{ts,tsx,css}\" \"apps/{api,web}/*.{json,ts,cjs}\" \"scripts/*.mjs\" \"eslint.config.mjs\" \"package.json\"",
     "format:check": "prettier --check \"apps/{api,web}/{src,test}/**/*.{ts,tsx,css}\" \"apps/{api,web}/*.{json,ts,cjs}\" \"scripts/*.mjs\" \"eslint.config.mjs\" \"package.json\"",
-    "smoke:compose": "node scripts/smoke-compose.mjs"
+    "smoke:compose": "node scripts/smoke-compose.mjs",
+    "smoke:identity": "node scripts/smoke-identity.mjs"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
-    "eslint": "10.17.0",
     "@eslint/js": "10.0.1",
-    "typescript-eslint": "8.76.0",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "prettier": "3.10.3",
     "globals": "16.5.0",
-    "@types/node": "22.20.8"
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
   },
   "overrides": {
     "@prisma/config": {
