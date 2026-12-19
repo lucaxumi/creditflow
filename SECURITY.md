@@ -2,7 +2,7 @@
 
 ## Scope and current status
 
-CreditFlow is a fictional credit-workflow portfolio project, not a bank or a production lending service. There is no runnable release yet. No version is supported for production use.
+CreditFlow is a fictional credit-workflow portfolio project, not a bank or a production lending service. There is an executable local development foundation, but no production release. No version is supported for production use.
 
 Only synthetic records are permitted. Do not enter or upload real identity, financial, contact or credit information. Never use real customer documents or banking credentials for demonstrations or testing.
 

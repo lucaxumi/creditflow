@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate the documentation baseline without external dependencies."""
 import csv
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -29,9 +30,12 @@ def check_ids(ids, expected, label):
 
 def check_links():
     count = 0
-    for path in sorted(ROOT.rglob("*.md")):
-        if ".git" in path.parts:
-            continue
+    ignored = {".git", "node_modules", "dist", "coverage", "generated", "test-results", "playwright-report"}
+    paths = []
+    for directory, dirs, files in os.walk(ROOT):
+        dirs[:] = [name for name in dirs if name not in ignored]
+        paths.extend(Path(directory) / name for name in files if name.endswith(".md"))
+    for path in sorted(paths):
         contents = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
         for match in re.finditer(r"!?\[[^\]\n]+\]\(([^\s)]+)\)", contents):
             target = urlsplit(match.group(1))

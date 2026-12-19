@@ -1,10 +1,12 @@
-// CreditFlow Phase 3 physical model. SQL migration is authoritative for CHECKs, triggers, partial indexes and deferred FK.
+// CreditFlow Phase 3 physical model. SQL migration remains authoritative for CHECKs, triggers, partial indexes and deferred FK.
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  importFileExtension = ""
 }
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
 }
 
 enum UserRole {

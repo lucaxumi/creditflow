@@ -1,0 +1,29 @@
+{
+  "name": "@creditflow/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "vite": "7.3.8",
+    "@vitejs/plugin-react": "5.2.0",
+    "vitest": "3.2.7",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/jest-dom": "6.9.1",
+    "jsdom": "26.1.0",
+    "@testing-library/dom": "10.4.2"
+  }
+}

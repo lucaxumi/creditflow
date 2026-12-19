@@ -1,12 +1,12 @@
 # CreditFlow
 
-> **Status:** Phase 3 — database design and initial persistence migration. No runnable application yet.
+> **Status:** Phase 4 — executable local runtime foundation. Only health/status functionality is available.
 
 CreditFlow is a portfolio project for the simulated management of credit applications, including document review, financial calculations, human decisions and auditability. It is not affiliated with a bank and is not intended for real lending.
 
 **Author:** Jean Lucas Cuasquer Criollo · Systems Engineering / ADSO
 
-## Planned stack
+## Technology stack (current and planned)
 React + TypeScript + Vite, NestJS, PostgreSQL, Prisma, MinIO, Mailpit, Docker Compose and GitHub Actions. Tests: Jest, Supertest and Playwright.
 
 ## Documentation (Spanish)
@@ -24,7 +24,15 @@ React + TypeScript + Vite, NestJS, PostgreSQL, Prisma, MinIO, Mailpit, Docker Co
 [Leer en español](README.es.md)
 
 ## Running the application
-Not available yet. Phases 1–2 cover documentation; Phase 3 adds the physical PostgreSQL model and database checks. Future releases will provide a reproducible Docker setup, synthetic seed data, tests and screenshots.
+Requirements: Docker Compose v2 and Node.js 22 LTS with npm (or compatible Node.js 24).
+
+```bash
+npm run env:init
+docker compose up -d --build
+npm run smoke:compose
+```
+
+Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; credit workflow and authentication are not implemented yet. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database data.
 
 ## License
 Original project material is licensed under the [MIT License](LICENSE). Third-party materials and dependencies remain subject to their respective terms.
@@ -41,8 +49,12 @@ See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, depl
 
 ## Next milestone
 
-Phase 4: project runtime setup; NestJS and React application implementation remains future work.
+Phase 5: backend identity, authentication, role enforcement and customer application services in small increments.
 
 ## Phase 3 — database design
 
 [Data model, ERD, dictionary, migration, seed and tests](docs/database/README.md). Database integration checks are separate from the future application runtime tests.
+
+## Phase 4 — runtime foundation
+
+[NestJS, React, Docker Compose and development guide](docs/development/README.md) · [ORM upgrade decision](docs/development/adr-013-orm-upgrade.md).

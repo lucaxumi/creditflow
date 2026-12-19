@@ -1,0 +1,68 @@
+name: creditflow
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: creditflow
+      POSTGRES_USER: creditflow_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?Run npm run env:init first}
+      CREDITFLOW_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Run npm run env:init first}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/init-runtime.sh:/docker-entrypoint-initdb.d/01-runtime.sh:ro
+    ports:
+      # Loopback only for local PostgreSQL tools/development.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U creditflow_owner -d creditflow -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: "postgresql://creditflow_owner:${POSTGRES_OWNER_PASSWORD}@db:5432/creditflow?schema=public&connect_timeout=3"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      PORT: 3000
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://creditflow_runtime:${POSTGRES_RUNTIME_PASSWORD}@db:5432/creditflow?schema=public&connect_timeout=3&pool_timeout=3"
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health/ready',{signal:AbortSignal.timeout(4000)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  postgres_data:

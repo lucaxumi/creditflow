@@ -1,0 +1,16 @@
+.git
+.github
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.log
+uploads
+backups
+test-results
+playwright-report
+apps/api/src/generated

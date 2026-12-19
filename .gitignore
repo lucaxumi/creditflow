@@ -16,3 +16,6 @@ Thumbs.db
 uploads/
 backups/
 *.log
+
+# Generated Prisma client (regenerate from schema)
+apps/api/src/generated/

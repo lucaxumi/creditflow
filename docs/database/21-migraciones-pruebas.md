@@ -2,15 +2,16 @@
 
 ## Contrato técnico
 
-PostgreSQL 16 para la primera validación de diseño. Prisma CLI 6.19.3 se fija **solo como herramienta de migración/validación en CI**; se revisará versión soportada, cliente, lockfile y dependencias antes de construir la API. Prisma 6 no expresa todos los índices parciales, CHECK, triggers ni diferibilidad de FK; la migración SQL revisada es la autoridad de esas garantías. El esquema Prisma describe tablas, tipos, índices regulares y relaciones. No usar db push para reemplazar una migración que contiene dichos controles.
+PostgreSQL 16 para la primera validación de diseño. La fase 3 se validó con Prisma CLI 6.19.3; la [fase 4 actualiza a 7.10.1](../development/adr-013-orm-upgrade.md) y fija CLI, cliente y adaptador en el lockfile. Las restricciones avanzadas, triggers e índices parciales no se trasladan automáticamente al contrato ORM; la migración SQL revisada es la autoridad de esas garantías. El esquema Prisma describe tablas, tipos, índices regulares y relaciones. No usar db push para reemplazar una migración que contiene dichos controles.
 
 ## Reproducir
 
-Requisitos: Node.js 22, npm, PostgreSQL 16 y psql. Base aislada vacía, un usuario de migración autorizado, sin datos reales. La variable DATABASE_URL debe establecerse en una terminal segura; no colocar credenciales reales en Git. Desde la raíz:
+Requisitos: Node.js 22 actualizado, npm, PostgreSQL 16 y psql. Base aislada vacía, un usuario de migración autorizado, sin datos reales. La variable DATABASE_URL debe establecerse en una terminal segura; no colocar credenciales reales en Git. Desde la raíz:
 
 ```bash
-npx --yes prisma@6.19.3 validate --schema apps/api/prisma/schema.prisma
-npx --yes prisma@6.19.3 migrate deploy --schema apps/api/prisma/schema.prisma
+npm ci
+npm run prisma:validate -w @creditflow/api
+npm run db:migrate -w @creditflow/api
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f apps/api/prisma/seed.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f apps/api/prisma/tests/integrity.sql
 python3 scripts/check_docs.py
@@ -42,6 +43,6 @@ Las pruebas SQL comprueban metadatos y restricciones, no la autenticidad de arch
 ## Fuentes técnicas
 
 - PostgreSQL 16: [constraints](https://www.postgresql.org/docs/16/ddl-constraints.html), [numeric](https://www.postgresql.org/docs/16/datatype-numeric.html), [partial indexes](https://www.postgresql.org/docs/16/indexes-partial.html).
-- Prisma 6: [unsupported features in migrations](https://www.prisma.io/docs/orm/v6/prisma-migrate/workflows/unsupported-database-features), [CLI](https://www.prisma.io/docs/orm/v6/tools/prisma-cli).
+- Prisma: [unsupported features in migrations](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/unsupported-database-features), [upgrade to Prisma 7](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7).
 
 Los diagramas son vistas conceptuales/físicas, no evidencia de despliegue.
