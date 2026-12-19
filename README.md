@@ -1,6 +1,6 @@
 # CreditFlow
 
-> **Status:** Phase 4 — executable local runtime foundation. Only health/status functionality is available.
+> **Status:** Phase 5A — identity backend and executable local runtime. Credit workflows are not implemented.
 
 CreditFlow is a portfolio project for the simulated management of credit applications, including document review, financial calculations, human decisions and auditability. It is not affiliated with a bank and is not intended for real lending.
 
@@ -32,13 +32,13 @@ docker compose up -d --build
 npm run smoke:compose
 ```
 
-Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; credit workflow and authentication are not implemented yet. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database data.
+Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity API is available, but the frontend login and credit workflow are not implemented yet. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database data.
 
 ## License
 Original project material is licensed under the [MIT License](LICENSE). Third-party materials and dependencies remain subject to their respective terms.
 
 ## Phase 2 — architecture design
-See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, deployment, security, module contracts, ADRs and traceability. Design only; implementation pending.
+See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, deployment, security, module contracts, ADRs and traceability. Architecture design; implementation is incremental.
 
 ## Repository quality
 
@@ -49,7 +49,7 @@ See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, depl
 
 ## Next milestone
 
-Phase 5: backend identity, authentication, role enforcement and customer application services in small increments.
+Phase 5B: customer profiles, authorized assignments, credit products and simulation.
 
 ## Phase 3 — database design
 
@@ -58,3 +58,7 @@ Phase 5: backend identity, authentication, role enforcement and customer applica
 ## Phase 4 — runtime foundation
 
 [NestJS, React, Docker Compose and development guide](docs/development/README.md) · [ORM upgrade decision](docs/development/adr-013-orm-upgrade.md).
+
+## Phase 5A — identity
+
+[Identity API, security decisions, testing and administrator bootstrap](docs/implementation/identity.md). For an existing Phase 4 .env run `npm run env:init -- --upgrade-auth` before rebuilding. Demo accounts only.

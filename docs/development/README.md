@@ -1,6 +1,6 @@
 # Fase 4 — Entorno de desarrollo y aplicación base
 
-La Fase 4 implementa una aplicación **ejecutable**, todavía sin los módulos funcionales crediticios. Su alcance es infraestructura, health checks y contrato OpenAPI.
+La Fase 4 implementa una aplicación **ejecutable**, todavía sin los módulos funcionales crediticios. Su alcance inicial es infraestructura, health checks y contrato OpenAPI. La Fase 5A agrega [identidad](../implementation/identity.md).
 
 ## 1. Levantar todo con Docker Compose
 
@@ -27,7 +27,7 @@ La migración solo crea el esquema. Para cargar catálogo sintético, desde Git 
 docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 < apps/api/prisma/seed.sql
 ```
 
-En PowerShell usar `Get-Content -Raw apps/api/prisma/seed.sql | docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1`. No habilita ningún usuario autenticable. El runtime no tiene aún permisos de lectura/escritura de tablas de negocio; la fase de identidad definirá permisos por módulo con migraciones revisadas.
+En PowerShell usar `Get-Content -Raw apps/api/prisma/seed.sql | docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1`. No habilita ningún usuario autenticable. El runtime no tiene permisos de lectura/escritura de tablas crediticias. En Fase 5A recibe grants de identidad y escritura de auditoría mediante migración revisada.
 
 ## 2. Alternativa de desarrollo con recarga
 
@@ -59,7 +59,7 @@ Si cambias el puerto local de PostgreSQL, ajusta también DATABASE_URL para la e
 | infrastructure/docker | Init de rol limitado y proxy Nginx |
 | scripts | Inicialización segura de entorno, smoke y validación documental |
 
-npm workspaces usa un package-lock.json común y dependencias directas exactas. Los paquetes son privados (no se publican a npm). El cliente Prisma en apps/api/src/generated no se versiona: se genera desde el contrato. TypeScript estricto, ESLint y Prettier. Jest/Supertest verifican el contrato HTTP, Vitest/Testing Library la UI. No hay tests de autenticación ni operaciones financieras todavía.
+npm workspaces usa un package-lock.json común y dependencias directas exactas. Los paquetes son privados (no se publican a npm). El cliente Prisma en apps/api/src/generated no se versiona: se genera desde el contrato. TypeScript estricto, ESLint y Prettier. Jest/Supertest verifican el contrato HTTP, Vitest/Testing Library la UI. La Fase 5A añade tests de identidad; todavía no hay operaciones financieras.
 
 ## 4. API y manejo de fallos
 
@@ -92,7 +92,7 @@ GitHub Actions aplica las verificaciones de calidad, crea una base PostgreSQL re
 
 - `npm run env:init` genera dos contraseñas aleatorias independientes con modo de archivo 0600 donde el sistema lo admita. No imprime valores y no sobrescribe .env. El script no cambia contraseñas de un volumen ya inicializado. El role init de PostgreSQL solo corre al crear el volumen. Para cambiar credenciales de datos existentes se necesita una rotación explícita de roles; no borrar ni regenerar el volumen a ciegas.
 - El propietario de migraciones local es superusuario creado por la imagen, accesible solo en este entorno; un despliegue real necesitará un propietario no superusuario, identidades separadas, secreto administrado, TLS, privilegios/grants y backups.
-- MinIO, Mailpit, autenticación, autorización, observabilidad completa y despliegue remoto quedan pendientes deliberadamente. El repositorio y el entorno son públicos como portafolio sin datos reales; los servicios son locales.
+- MinIO, Mailpit, autorización de recursos crediticios, observabilidad completa y despliegue remoto quedan pendientes deliberadamente. El repositorio y el entorno son públicos como portafolio sin datos reales; los servicios son locales.
 - Si no carga la pantalla: revisar `docker compose ps -a`, `docker compose logs migrate`, `docker compose logs api` y conflictos de puerto sin copiar secretos en issues.
 - El estado de cada servicio debe leerse en la interfaz, no asumirse por el arranque de un contenedor. Para caídas, el endpoint de liveness puede seguir funcionando y readiness devolver 503.
 
@@ -101,3 +101,5 @@ GitHub Actions aplica las verificaciones de calidad, crea una base PostgreSQL re
 Ver [ADR de actualización del ORM](adr-013-orm-upgrade.md). El diseño SQL aprobado se conserva; la fase 4 resuelve la dependencia de Prisma 6 mediante actualización compatible del contrato de generación, CLI y adaptador. React 19, Vite 7, NestJS 11 y TypeScript 5.9 se fijan mediante lockfile. Node.js 22 LTS, PostgreSQL 16 y Nginx 1.28 se fijan por línea en CI/Compose (no por digest); reconstrucciones futuras pueden incorporar parches de imagen. No afirmar ausencia permanente de vulnerabilidades.
 
 Se deshabilitan scripts automáticos de instalación de terceros en `.npmrc`; las tareas necesarias se ejecutan explícitamente (generación y validación de Prisma). Esto evita ejecutar telemetría y otros scripts de dependencias durante `npm ci`. La auditoría de dependencias se ejecuta separadamente. Se fija una versión corregida de Effect en la dependencia transitiva de `@prisma/config` mediante un override temporal, sujeto a revisión cuando Prisma actualice su dependencia.
+
+Para instalaciones previas de Fase 4, ejecutar `npm run env:init -- --upgrade-auth` antes de reconstruir. La Fase 5A otorga permisos mínimos a users/auth_sessions y solo INSERT a audit_events; los datos de solicitudes permanecen inaccesibles.

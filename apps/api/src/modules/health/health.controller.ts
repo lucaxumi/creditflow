@@ -1,8 +1,10 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
 import { LivenessDto, ReadinessDto, ReadinessUnavailableDto } from './health.dto';
+import { Public } from '../identity/access.guard';
 import { HealthService } from './health.service';
 
+@Public()
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {

@@ -19,6 +19,9 @@ describe('health HTTP contract', () => {
         port: 3000,
         host: '127.0.0.1',
         nodeEnv: 'test',
+        jwtSecret: 'ab'.repeat(32),
+        authOrigins: ['http://127.0.0.1:8080'],
+        localHttp: true,
       })
       .overrideProvider(PrismaService)
       .useValue({ $queryRaw: query })

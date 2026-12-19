@@ -51,9 +51,19 @@ jobs:
         run: docker compose up -d --build
       - name: Smoke test over the web proxy
         run: npm run smoke:compose
+      - name: Bootstrap disposable administrator and exercise real identity API
+        run: |
+          export BOOTSTRAP_EMAIL=admin@example.test
+          export BOOTSTRAP_PASSWORD="$(node -e "process.stdout.write(require('node:crypto').randomBytes(24).toString('hex'))")"
+          docker compose run --rm -e BOOTSTRAP_EMAIL -e BOOTSTRAP_PASSWORD migrate npm run admin:bootstrap -w @creditflow/api
+          npm run smoke:identity
+      - name: Verify audit evidence on the disposable database
+        run: |
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT count(DISTINCT action) = 7 FROM audit_events WHERE action IN ('ADMIN_BOOTSTRAPPED','USER_REGISTERED','SESSION_CREATED','SESSION_REUSE_REVOKED','SESSION_REVOKED','INTERNAL_ACCOUNT_CREATED','INTERNAL_ACCOUNT_CHANGED')" | grep -qx t
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT bool_and(password_hash LIKE '\$argon2id\$%') FROM users" | grep -qx t
       - name: Verify limited PostgreSQL privileges
         run: |
-          docker compose exec -T db sh -ec 'PGPASSWORD="$CREDITFLOW_RUNTIME_PASSWORD" psql -X -h 127.0.0.1 -U creditflow_runtime -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT (NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT has_table_privilege(current_user, '\''public.applications'\'', '\''SELECT'\'') AND NOT has_schema_privilege(current_user, '\''public'\'', '\''CREATE'\'')) FROM pg_roles WHERE rolname=current_user"' | grep -qx t
+          docker compose exec -T db sh -ec 'PGPASSWORD="$CREDITFLOW_RUNTIME_PASSWORD" psql -X -h 127.0.0.1 -U creditflow_runtime -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT (NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT has_table_privilege(current_user, '\''public.applications'\'', '\''SELECT'\'') AND NOT has_schema_privilege(current_user, '\''public'\'', '\''CREATE'\'') AND has_table_privilege(current_user, '\''public.users'\'', '\''SELECT'\'') AND has_table_privilege(current_user, '\''public.audit_events'\'', '\''INSERT'\'') AND NOT has_table_privilege(current_user, '\''public.audit_events'\'', '\''SELECT'\'') AND NOT has_table_privilege(current_user, '\''public.audit_events'\'', '\''UPDATE'\'') AND NOT has_table_privilege(current_user, '\''public.audit_events'\'', '\''DELETE'\'')) FROM pg_roles WHERE rolname=current_user"' | grep -qx t
       - name: Show container state
         if: always()
         run: docker compose ps -a

@@ -37,6 +37,9 @@ services:
       PORT: 3000
       HOST: 0.0.0.0
       NODE_ENV: production
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Run npm run env:init -- --upgrade-auth}
+      AUTH_LOCAL_HTTP: "1"
+      AUTH_ALLOWED_ORIGINS: "http://127.0.0.1:${WEB_PORT:-8080},http://localhost:${WEB_PORT:-8080}"
       DATABASE_URL: "postgresql://creditflow_runtime:${POSTGRES_RUNTIME_PASSWORD}@db:5432/creditflow?schema=public&connect_timeout=3&pool_timeout=3"
     ports:
       - "127.0.0.1:${PORT:-3000}:3000"

@@ -1,6 +1,11 @@
 import { readEnvironment } from '../src/config/environment';
 
-const fixture = { DATABASE_URL: 'postgresql://demo:example@localhost:5432/demo' };
+const fixture = {
+  DATABASE_URL: 'postgresql://demo:example@localhost:5432/demo',
+  AUTH_JWT_SECRET: 'ab'.repeat(32),
+  AUTH_ALLOWED_ORIGINS: 'http://127.0.0.1:8080',
+  AUTH_LOCAL_HTTP: '1',
+};
 
 describe('environment configuration', () => {
   it('parses valid configuration with safe local defaults', () => {
@@ -9,6 +14,9 @@ describe('environment configuration', () => {
       port: 3000,
       host: '127.0.0.1',
       nodeEnv: 'development',
+      jwtSecret: fixture.AUTH_JWT_SECRET,
+      authOrigins: [fixture.AUTH_ALLOWED_ORIGINS],
+      localHttp: true,
     });
   });
 
@@ -23,6 +31,23 @@ describe('environment configuration', () => {
 
   it.each(['0', '65536', 'abc', '1.5', '3000x'])('rejects invalid port %s', (PORT) => {
     expect(() => readEnvironment({ ...fixture, PORT })).toThrow('PORT');
+  });
+
+  it('requires a random-format signing secret and explicit origin configuration', () => {
+    expect(() => readEnvironment({ ...fixture, AUTH_JWT_SECRET: '' })).toThrow('AUTH_JWT_SECRET');
+    expect(() =>
+      readEnvironment({ ...fixture, AUTH_ALLOWED_ORIGINS: 'https://www.example.com' }),
+    ).toThrow('AUTH_ALLOWED_ORIGINS');
+    expect(() => readEnvironment({ ...fixture, AUTH_LOCAL_HTTP: '0' })).toThrow(
+      'AUTH_ALLOWED_ORIGINS',
+    );
+    expect(
+      readEnvironment({
+        ...fixture,
+        AUTH_LOCAL_HTTP: '0',
+        AUTH_ALLOWED_ORIGINS: 'https://creditflow.example',
+      }).localHttp,
+    ).toBe(false);
   });
 
   it('rejects unsupported runtime environment and host', () => {

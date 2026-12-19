@@ -17,7 +17,10 @@ export function configureApp(app: INestApplication): void {
   );
   const spec = new DocumentBuilder()
     .setTitle('CreditFlow API')
-    .setDescription('Local synthetic-data demonstration. Only health endpoints implemented.')
+    .setDescription(
+      'Local synthetic-data demonstration. Health and identity endpoints; synthetic accounts only.',
+    )
+    .addBearerAuth()
     .setVersion('0.0.0')
     .build();
   const document = SwaggerModule.createDocument(app, spec);
