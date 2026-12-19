@@ -1,6 +1,6 @@
 # CreditFlow
 
-**Estado:** Fase 2 — diseño arquitectónico; línea base de requisitos v0.1.0-borrador. No existe aún una aplicación ejecutable.
+**Estado:** Fase 3 — modelo de datos y migración PostgreSQL inicial. No existe aún una aplicación ejecutable.
 
 Plataforma web de portafolio para gestionar solicitudes de crédito simuladas, desde el registro del cliente hasta una decisión humana y auditada. No pertenece a ningún banco ni realiza operaciones financieras reales.
 
@@ -23,4 +23,8 @@ Consultar [documentación y diagramas editables](docs/architecture/README.md). L
 - Ejecutar `python3 scripts/check_docs.py` desde la raíz para validar enlaces locales, XML de diagramas y trazabilidad.
 - Material original bajo [licencia MIT](LICENSE); las dependencias y materiales de terceros conservan sus respectivas licencias.
 
-Próximo hito: Fase 3, diseño físico de base de datos y estrategia de migraciones. Todavía no hay una aplicación ejecutable.
+Próximo hito: Fase 4, configuración del entorno de aplicación. Todavía no hay una aplicación ejecutable.
+
+## Fase 3 — persistencia
+
+[Modelo de datos, ERD, diccionario, migración, semilla y pruebas](docs/database/README.md). El esquema no es una aplicación ejecutable.

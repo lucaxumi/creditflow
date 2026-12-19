@@ -1,0 +1,301 @@
+erDiagram
+    users {
+        uuid id PK
+        varchar_254_ email
+        text password_hash
+        user_role role
+        boolean is_active
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    auth_sessions {
+        uuid id PK
+        uuid user_id FK
+        uuid family_id
+        char_64_ token_hash
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz rotated_at
+        timestamptz revoked_at
+    }
+    password_reset_tokens {
+        uuid id PK
+        uuid user_id FK
+        char_64_ token_hash
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz used_at
+    }
+    customers {
+        uuid id PK
+        uuid user_id FK
+        varchar_40_ fictional_identifier
+        varchar_160_ display_name
+        customer_category category
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    advisor_assignments {
+        uuid id PK
+        uuid customer_id FK
+        uuid advisor_id FK
+        uuid assigned_by FK
+        timestamptz assigned_at
+        timestamptz ended_at
+    }
+    rule_versions {
+        uuid id PK
+        integer version_no
+        varchar_40_ formula_version
+        integer sla_hours
+        numeric_9_4_ debt_ratio_alert_pct
+        uuid published_by FK
+        timestamptz published_at
+    }
+    credit_products {
+        uuid id PK
+        varchar_40_ code
+        varchar_120_ name
+        timestamptz created_at
+    }
+    product_versions {
+        uuid id PK
+        uuid product_id FK
+        uuid rule_version_id FK
+        integer version_no
+        numeric_18_0_ min_amount
+        numeric_18_0_ max_amount
+        integer min_term_months
+        integer max_term_months
+        numeric_12_10_ annual_effective_rate
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz published_at
+    }
+    document_requirements {
+        uuid id PK
+        uuid product_version_id FK
+        varchar_40_ code
+        varchar_120_ label
+        boolean required
+    }
+    applications {
+        uuid id PK
+        uuid customer_id FK
+        uuid product_version_id FK
+        uuid advisor_assignment_id FK
+        uuid created_by FK
+        application_status status
+        integer version
+        integer current_revision_no FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    application_revisions {
+        uuid application_id PK
+        integer revision_no PK
+        numeric_18_0_ amount
+        integer term_months
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz submitted_at
+    }
+    financial_snapshots {
+        uuid application_id PK
+        integer revision_no PK
+        numeric_18_0_ monthly_income
+        numeric_18_0_ essential_expenses
+        numeric_18_0_ existing_installments
+        uuid captured_by FK
+        timestamptz captured_at
+    }
+    documents {
+        uuid id PK
+        uuid application_id FK
+        uuid product_version_id FK
+        uuid requirement_id FK
+        timestamptz created_at
+    }
+    document_versions {
+        uuid document_id PK
+        integer version_no PK
+        uuid object_key
+        varchar_32_ mime_type
+        integer size_bytes
+        char_64_ sha256
+        varchar_180_ display_name
+        uuid uploaded_by FK
+        timestamptz uploaded_at
+    }
+    revision_documents {
+        uuid application_id PK
+        integer revision_no PK
+        uuid document_id PK
+        integer document_version_no FK
+    }
+    review_assignments {
+        uuid id PK
+        uuid application_id FK
+        integer revision_no FK
+        uuid analyst_id FK
+        uuid assigned_by FK
+        timestamptz assigned_at
+        timestamptz due_at
+        timestamptz ended_at
+        assignment_end end_reason
+    }
+    document_validations {
+        uuid id PK
+        uuid assignment_id FK
+        uuid application_id FK
+        integer revision_no FK
+        uuid document_id FK
+        integer document_version_no FK
+        document_status status
+        varchar_500_ reason
+        timestamptz validated_at
+        integer validation_no
+    }
+    evaluations {
+        uuid id PK
+        uuid assignment_id FK
+        uuid application_id FK
+        integer revision_no FK
+        numeric_20_16_ monthly_rate
+        numeric_20_0_ new_installment
+        numeric_20_0_ available_before
+        numeric_20_0_ available_after
+        numeric_32_10_ debt_ratio_pct
+        recommendation recommendation
+        varchar_1000_ reason
+        timestamptz created_at
+    }
+    audit_events {
+        uuid id PK
+        uuid actor_id FK
+        uuid application_id FK
+        uuid correlation_id
+        varchar_60_ action
+        varchar_50_ entity_type
+        uuid entity_id
+        application_status previous_status
+        application_status next_status
+        timestamptz occurred_at
+    }
+    state_history {
+        uuid id PK
+        uuid application_id FK
+        integer revision_no FK
+        workflow_command command
+        application_status from_status
+        application_status to_status
+        integer version_after
+        uuid actor_id FK
+        uuid audit_event_id FK
+        uuid evaluation_id FK
+        varchar_1000_ reason
+        timestamptz occurred_at
+    }
+    decisions {
+        uuid id PK
+        uuid application_id FK
+        integer revision_no FK
+        uuid evaluation_id FK
+        uuid supervisor_id FK
+        recommendation outcome
+        varchar_1000_ reason
+        timestamptz confirmed_at
+        uuid audit_event_id FK
+        timestamptz created_at
+    }
+    idempotency_records {
+        uuid id PK
+        uuid actor_id FK
+        workflow_command command
+        uuid resource_id
+        uuid request_key
+        char_64_ payload_hash
+        uuid application_id FK
+        application_status result_status
+        integer result_version
+        timestamptz created_at
+    }
+    notifications {
+        uuid id PK
+        uuid audit_event_id FK
+        uuid recipient_id FK
+        varchar_40_ kind
+        timestamptz created_at
+        timestamptz read_at
+    }
+    outbox_messages {
+        uuid id PK
+        uuid notification_id FK
+        outbox_status status
+        integer attempts
+        timestamptz available_at
+        uuid lease_token
+        timestamptz lease_until
+        timestamptz sent_at
+        varchar_50_ last_error_code
+        timestamptz created_at
+    }
+    sla_alerts {
+        uuid id PK
+        uuid assignment_id FK
+        uuid audit_event_id FK
+        timestamptz triggered_at
+    }
+    users |o--o{ users : "created_by"
+    users ||--o{ auth_sessions : "user_id"
+    users ||--o{ password_reset_tokens : "user_id"
+    users |o--o| customers : "user_id"
+    customers ||--o{ advisor_assignments : "customer_id"
+    users ||--o{ advisor_assignments : "advisor_id"
+    users ||--o{ advisor_assignments : "assigned_by"
+    users ||--o{ rule_versions : "published_by"
+    credit_products ||--o{ product_versions : "product_id"
+    rule_versions ||--o{ product_versions : "rule_version_id"
+    users ||--o{ product_versions : "created_by"
+    product_versions ||--o{ document_requirements : "product_version_id"
+    customers ||--o{ applications : "customer_id"
+    product_versions ||--o{ applications : "product_version_id"
+    users ||--o{ applications : "created_by"
+    advisor_assignments |o--o{ applications : "advisor_assignment_id/customer_id"
+    application_revisions ||--o{ applications : "id/current_revision_no"
+    applications ||--o{ application_revisions : "application_id"
+    users ||--o{ application_revisions : "created_by"
+    users ||--o{ financial_snapshots : "captured_by"
+    application_revisions ||--o| financial_snapshots : "application_id/revision_no"
+    applications ||--o{ documents : "application_id/product_version_id"
+    document_requirements ||--o{ documents : "requirement_id/product_version_id"
+    documents ||--o{ document_versions : "document_id"
+    users ||--o{ document_versions : "uploaded_by"
+    application_revisions ||--o{ revision_documents : "application_id/revision_no"
+    documents ||--o{ revision_documents : "document_id/application_id"
+    document_versions ||--o{ revision_documents : "document_id/document_version_no"
+    users ||--o{ review_assignments : "analyst_id"
+    users ||--o{ review_assignments : "assigned_by"
+    application_revisions ||--o{ review_assignments : "application_id/revision_no"
+    review_assignments ||--o{ document_validations : "assignment_id/application_id/revision_no"
+    revision_documents ||--o{ document_validations : "application_id/revision_no/document_id/document_version_no"
+    review_assignments ||--o{ evaluations : "assignment_id/application_id/revision_no"
+    financial_snapshots ||--o{ evaluations : "application_id/revision_no"
+    users |o--o{ audit_events : "actor_id"
+    applications |o--o{ audit_events : "application_id"
+    users ||--o{ state_history : "actor_id"
+    audit_events ||--o| state_history : "audit_event_id"
+    application_revisions ||--o{ state_history : "application_id/revision_no"
+    evaluations |o--o{ state_history : "evaluation_id/application_id/revision_no"
+    users ||--o{ decisions : "supervisor_id"
+    audit_events ||--o| decisions : "audit_event_id"
+    application_revisions ||--o{ decisions : "application_id/revision_no"
+    evaluations ||--o{ decisions : "evaluation_id/application_id/revision_no"
+    users ||--o{ idempotency_records : "actor_id"
+    applications ||--o{ idempotency_records : "application_id"
+    audit_events ||--o{ notifications : "audit_event_id"
+    users ||--o{ notifications : "recipient_id"
+    notifications ||--o| outbox_messages : "notification_id"
+    review_assignments ||--o| sla_alerts : "assignment_id"
+    audit_events ||--o| sla_alerts : "audit_event_id"

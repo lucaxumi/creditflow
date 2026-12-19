@@ -1,0 +1,51 @@
+﻿ID,Tables,Database design / remaining implementation
+RF01,"users, auth_sessions",identity and token uniqueness; service authentication pending
+RF02,password_reset_tokens,hash/expiry/consumption storage; reset service pending
+RF03,"users, audit_events",single role and audit storage; admin policy pending
+RF04,"customers, advisor_assignments","unique demo ID, assignment scope; service policy pending"
+RF05,customers,informational category enum; never scoring
+RF06,"credit_products, product_versions, document_requirements",published version immutable
+RF07,product_versions,amount and period bounds; simulation service pending
+RF08,product_versions,amortization derived at runtime; decimal tests pending
+RF09,"applications, application_revisions",versioned aggregate/current revision and submit guards
+RF10,"documents, document_versions, revision_documents","private key, file metadata, composite FKs; object adapter pending"
+RF11,"document_requirements, document_validations",checklist and validation sequence
+RF12,financial_snapshots,nonnegative monthly inputs; snapshot frozen
+RF13,"evaluations, financial_snapshots","indicator arithmetic, null denominator; amortization pending"
+RF14,review_assignments,"one active analyst, historic assignments, roles/SLA checks"
+RF15,"applications, state_history","state graph, bundle and version"
+RF16,"application_revisions, review_assignments, state_history",new revision and preserved evidence
+RF17,"evaluations, decisions","one decision, human reason, supervisor separation"
+RF18,"notifications, outbox_messages","unique recipient/event, V1 delivery pending"
+RF19,"sla_alerts, review_assignments",one alert/assignment; worker pending
+RF20,"applications, state_history",indexes and relationships; scope API pending
+RF21,"applications, audit_events",authorized read projection pending
+RF22,"applications, state_history, review_assignments",dashboard derived; report queries pending
+RF23,audit_events,append-only audit and indices; full event capture pending
+RF24,"rule_versions, product_versions",published immutable configurations
+RN01,users,enum role; authenticated public registration/admin creation pending
+RN02,"customers, advisor_assignments, applications","unique identifier, scoped link; authorization pending"
+RN03,"product_versions, applications",immutable version and fixed reference
+RN04,"product_versions, rule_versions",synthetic seed RN04
+RN05,"application_revisions, product_versions",amount/term checks and trigger
+RN06,"evaluations, product_versions",EA decimal; fixed payment service pending
+RN07,"financial_snapshots, evaluations",decimal columns; HALF_UP amortization service pending
+RN08,financial_snapshots,nonnegative monthly values and NaN guard
+RN09,evaluations,available and nullable ratio check; no scoring
+RN10,"applications, application_revisions",editable state and frozen revision guard
+RN11,"documents, revision_documents, document_validations",checklist gates and selected version
+RN12,document_versions,MIME and size checks; file content validation pending
+RN13,review_assignments,"active role check, partial unique and history"
+RN14,"document_validations, evaluations, review_assignments",current assignment evidence guard; actor authorization pending
+RN15,"decisions, evaluations, state_history","supervisor separation, reason, final evaluation; confirmation UI/API pending"
+RN16,"applications, application_revisions, decisions",terminal and append-only guards
+RN17,"application_revisions, financial_snapshots, document_versions, review_assignments","new revision, invalidated assignment, old files frozen"
+RN18,applications,increment guard; CAS and concurrent service tests pending
+RN19,idempotency_records,scope uniqueness and payload hash; replay service pending
+RN20,"state_history, audit_events, decisions, notifications",deferred bundle; complete recipient and same-state command service pending
+RN21,audit_events,metadata only; log redaction and retention pending
+RN22,"rule_versions, review_assignments, sla_alerts","fixed SLA deadline, one alert; worker eligibility pending"
+RN23,"rule_versions, evaluations",formula version and inputs; report definitions pending
+RN24,"customers, decisions",category informational; human decision; API policy pending
+RN25,"applications, state_history",cancel transitions; actual owner and confirmation service pending
+RN26,"notifications, outbox_messages, audit_events",local mail adapter and report scope pending

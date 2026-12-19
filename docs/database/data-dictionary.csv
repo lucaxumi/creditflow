@@ -1,0 +1,199 @@
+﻿Domain,Table,Field,PostgreSQL type,Nullable,Default,PK,Foreign key,Description
+Identity,users,id,uuid,no,gen_random_uuid(),yes,,Identificador opaco
+Identity,users,email,varchar(254),no,,no,,Correo sintético normalizado
+Identity,users,password_hash,text,no,,no,,Hash Argon2id; fixture no autenticable
+Identity,users,role,user_role,no,,no,,Rol único de autorización
+Identity,users,is_active,boolean,no,true,no,,Estado de cuenta
+Identity,users,created_by,uuid,yes,,no,users.id,Administrador creador; nulo solo registro público o bootstrap
+Identity,users,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación UTC
+Identity,users,updated_at,timestamptz,no,CURRENT_TIMESTAMP,no,,"Último cambio, mantenido por servicio"
+Identity,auth_sessions,id,uuid,no,gen_random_uuid(),yes,,Identificador de token/sesión
+Identity,auth_sessions,user_id,uuid,no,,no,users.id,Titular
+Identity,auth_sessions,family_id,uuid,no,,no,,Grupo de rotación y revocación
+Identity,auth_sessions,token_hash,char(64),no,,no,,SHA-256 hexadecimal del token opaco
+Identity,auth_sessions,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Emisión
+Identity,auth_sessions,expires_at,timestamptz,no,,no,,Expiración
+Identity,auth_sessions,rotated_at,timestamptz,yes,,no,,Consumido por rotación
+Identity,auth_sessions,revoked_at,timestamptz,yes,,no,,Revocación
+Identity V1,password_reset_tokens,id,uuid,no,gen_random_uuid(),yes,,Identificador
+Identity V1,password_reset_tokens,user_id,uuid,no,,no,users.id,Titular
+Identity V1,password_reset_tokens,token_hash,char(64),no,,no,,Hash del token; nunca token original
+Identity V1,password_reset_tokens,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Emisión
+Identity V1,password_reset_tokens,expires_at,timestamptz,no,,no,,Expiración
+Identity V1,password_reset_tokens,used_at,timestamptz,yes,,no,,Consumo
+Customers,customers,id,uuid,no,gen_random_uuid(),yes,,Identificador de cliente
+Customers,customers,user_id,uuid,yes,,no,users.id,Cuenta titular opcional y única
+Customers,customers,fictional_identifier,varchar(40),no,,no,,Identificador único DEMO-
+Customers,customers,display_name,varchar(160),no,,no,,Nombre ficticio mostrado
+Customers,customers,category,customer_category,no,,no,,"Categoría informativa, no scoring"
+Customers,customers,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Customers,customers,updated_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Último cambio
+Customers,advisor_assignments,id,uuid,no,gen_random_uuid(),yes,,Asignación
+Customers,advisor_assignments,customer_id,uuid,no,,no,customers.id,Cliente
+Customers,advisor_assignments,advisor_id,uuid,no,,no,users.id,Asesor
+Customers,advisor_assignments,assigned_by,uuid,no,,no,users.id,Administrador autorizado
+Customers,advisor_assignments,assigned_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Inicio
+Customers,advisor_assignments,ended_at,timestamptz,yes,,no,,Fin de autorización
+Configuration,rule_versions,id,uuid,no,gen_random_uuid(),yes,,Identificador
+Configuration,rule_versions,version_no,integer,no,,no,,Número de versión
+Configuration,rule_versions,formula_version,varchar(40),no,,no,,Algoritmo identificado
+Configuration,rule_versions,sla_hours,integer,no,,no,,Horas calendario por asignación
+Configuration,rule_versions,debt_ratio_alert_pct,"numeric(9,4)",yes,,no,,Umbral informativo opcional; nunca decisión
+Configuration,rule_versions,published_by,uuid,no,,no,users.id,Administrador
+Configuration,rule_versions,published_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Publicación
+Products,credit_products,id,uuid,no,gen_random_uuid(),yes,,Identificador
+Products,credit_products,code,varchar(40),no,,no,,Código de catálogo
+Products,credit_products,name,varchar(120),no,,no,,Nombre
+Products,credit_products,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Products,product_versions,id,uuid,no,gen_random_uuid(),yes,,Versión de producto
+Products,product_versions,product_id,uuid,no,,no,credit_products.id,Producto
+Products,product_versions,rule_version_id,uuid,no,,no,rule_versions.id,Reglas vinculadas inmutables
+Products,product_versions,version_no,integer,no,,no,,Número dentro del producto
+Products,product_versions,min_amount,"numeric(18,0)",no,,no,,Monto mínimo COP
+Products,product_versions,max_amount,"numeric(18,0)",no,,no,,Monto máximo COP
+Products,product_versions,min_term_months,integer,no,,no,,Plazo mínimo
+Products,product_versions,max_term_months,integer,no,,no,,Plazo máximo
+Products,product_versions,annual_effective_rate,"numeric(12,10)",no,,no,,EA decimal; 0.18 = 18%
+Products,product_versions,created_by,uuid,no,,no,users.id,Administrador creador
+Products,product_versions,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Products,product_versions,published_at,timestamptz,yes,,no,,Emisión; nulo borrador
+Products,document_requirements,id,uuid,no,gen_random_uuid(),yes,,Identificador
+Products,document_requirements,product_version_id,uuid,no,,no,product_versions.id,Versión
+Products,document_requirements,code,varchar(40),no,,no,,Código documental
+Products,document_requirements,label,varchar(120),no,,no,,Nombre mostrado
+Products,document_requirements,required,boolean,no,true,no,,Obligatorio para envío/recomendación
+Applications,applications,id,uuid,no,gen_random_uuid(),yes,application_revisions.application_id,Expediente
+Applications,applications,customer_id,uuid,no,,no,customers.id; advisor_assignments.customer_id,Titular
+Applications,applications,product_version_id,uuid,no,,no,product_versions.id,Versión de producto inmutable
+Applications,applications,advisor_assignment_id,uuid,yes,,no,advisor_assignments.id,Asignación explícita de asesor al expediente
+Applications,applications,created_by,uuid,no,,no,users.id,Actor creador
+Applications,applications,status,application_status,no,'BORRADOR',no,,Estado actual
+Applications,applications,version,integer,no,0,no,,Versión optimista; aumenta con cambios relevantes
+Applications,applications,current_revision_no,integer,no,1,no,application_revisions.revision_no,Revisión vigente
+Applications,applications,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Applications,applications,updated_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Último cambio
+Applications,application_revisions,application_id,uuid,no,,yes,applications.id,Expediente
+Applications,application_revisions,revision_no,integer,no,,yes,,Número de revisión
+Applications,application_revisions,amount,"numeric(18,0)",no,,no,,Principal COP
+Applications,application_revisions,term_months,integer,no,,no,,Meses
+Applications,application_revisions,created_by,uuid,no,,no,users.id,Autor
+Applications,application_revisions,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Applications,application_revisions,submitted_at,timestamptz,yes,,no,,Congelación; nulo hasta envío
+FinancialAnalysis,financial_snapshots,application_id,uuid,no,,yes,application_revisions.application_id,Expediente
+FinancialAnalysis,financial_snapshots,revision_no,integer,no,,yes,application_revisions.revision_no,Revisión
+FinancialAnalysis,financial_snapshots,monthly_income,"numeric(18,0)",no,,no,,Ingresos COP
+FinancialAnalysis,financial_snapshots,essential_expenses,"numeric(18,0)",no,,no,,Egresos sin deuda
+FinancialAnalysis,financial_snapshots,existing_installments,"numeric(18,0)",no,,no,,Cuotas existentes
+FinancialAnalysis,financial_snapshots,captured_by,uuid,no,,no,users.id,Actor
+FinancialAnalysis,financial_snapshots,captured_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Captura
+Documents,documents,id,uuid,no,gen_random_uuid(),yes,,Documento
+Documents,documents,application_id,uuid,no,,no,applications.id,Expediente
+Documents,documents,product_version_id,uuid,no,,no,applications.product_version_id; document_requirements.product_version_id,Versión del expediente; FK compuesta
+Documents,documents,requirement_id,uuid,no,,no,document_requirements.id,Requisito documental de la misma versión
+Documents,documents,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Documents,document_versions,document_id,uuid,no,,yes,documents.id,Documento
+Documents,document_versions,version_no,integer,no,,yes,,Versión de archivo
+Documents,document_versions,object_key,uuid,no,gen_random_uuid(),no,,Clave privada aleatoria; nunca expuesta por API
+Documents,document_versions,mime_type,varchar(32),no,,no,,MIME verificado
+Documents,document_versions,size_bytes,integer,no,,no,,Tamaño máximo 10 MiB
+Documents,document_versions,sha256,char(64),no,,no,,Checksum del binario
+Documents,document_versions,display_name,varchar(180),no,,no,,Nombre sintético saneado
+Documents,document_versions,uploaded_by,uuid,no,,no,users.id,Actor
+Documents,document_versions,uploaded_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Instante
+Documents,revision_documents,application_id,uuid,no,,yes,application_revisions.application_id; documents.application_id,Expediente
+Documents,revision_documents,revision_no,integer,no,,yes,application_revisions.revision_no,Revisión
+Documents,revision_documents,document_id,uuid,no,,yes,documents.id; document_versions.document_id,Documento lógico
+Documents,revision_documents,document_version_no,integer,no,,no,document_versions.version_no,Versión seleccionada
+Workflow,review_assignments,id,uuid,no,gen_random_uuid(),yes,,Asignación de revisión
+Workflow,review_assignments,application_id,uuid,no,,no,application_revisions.application_id,Expediente
+Workflow,review_assignments,revision_no,integer,no,,no,application_revisions.revision_no,Revisión enviada
+Workflow,review_assignments,analyst_id,uuid,no,,no,users.id,Analista
+Workflow,review_assignments,assigned_by,uuid,no,,no,users.id,Supervisor
+Workflow,review_assignments,assigned_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Inicio
+Workflow,review_assignments,due_at,timestamptz,no,,no,,Vencimiento según regla fijada
+Workflow,review_assignments,ended_at,timestamptz,yes,,no,,Cierre
+Workflow,review_assignments,end_reason,assignment_end,yes,,no,,Motivo de cierre
+Documents,document_validations,id,uuid,no,gen_random_uuid(),yes,,Validación
+Documents,document_validations,assignment_id,uuid,no,,no,review_assignments.id,Asignación que da identidad al analista
+Documents,document_validations,application_id,uuid,no,,no,review_assignments.application_id; revision_documents.application_id,Expediente
+Documents,document_validations,revision_no,integer,no,,no,review_assignments.revision_no; revision_documents.revision_no,Revisión
+Documents,document_validations,document_id,uuid,no,,no,revision_documents.document_id,Documento
+Documents,document_validations,document_version_no,integer,no,,no,revision_documents.document_version_no,Archivo validado
+Documents,document_validations,status,document_status,no,,no,,VALID u OBSERVED; PENDING se deriva
+Documents,document_validations,reason,varchar(500),yes,,no,,Justificación obligatoria si observado
+Documents,document_validations,validated_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Instante
+Documents,document_validations,validation_no,integer,no,,no,,Secuencia de validación por asignación y versión; se asigna bajo bloqueo
+FinancialAnalysis,evaluations,id,uuid,no,gen_random_uuid(),yes,,Evaluación
+FinancialAnalysis,evaluations,assignment_id,uuid,no,,no,review_assignments.id,Asignación del analista
+FinancialAnalysis,evaluations,application_id,uuid,no,,no,review_assignments.application_id; financial_snapshots.application_id,Expediente
+FinancialAnalysis,evaluations,revision_no,integer,no,,no,review_assignments.revision_no; financial_snapshots.revision_no,Revisión
+FinancialAnalysis,evaluations,monthly_rate,"numeric(20,16)",no,,no,,Tasa mensual calculada
+FinancialAnalysis,evaluations,new_installment,"numeric(20,0)",no,,no,,Cuota COP
+FinancialAnalysis,evaluations,available_before,"numeric(20,0)",no,,no,,Disponible antes
+FinancialAnalysis,evaluations,available_after,"numeric(20,0)",no,,no,,Disponible después
+FinancialAnalysis,evaluations,debt_ratio_pct,"numeric(32,10)",yes,,no,,NULL si ingreso cero
+FinancialAnalysis,evaluations,recommendation,recommendation,no,,no,,Recomendación humana
+FinancialAnalysis,evaluations,reason,varchar(1000),no,,no,,Motivo humano
+FinancialAnalysis,evaluations,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Cálculo/recomendación
+Audit,audit_events,id,uuid,no,gen_random_uuid(),yes,,Evento
+Audit,audit_events,actor_id,uuid,yes,,no,users.id,Actor; nulo para sistema
+Audit,audit_events,application_id,uuid,yes,,no,applications.id,Expediente cuando corresponde
+Audit,audit_events,correlation_id,uuid,no,,no,,Correlación
+Audit,audit_events,action,varchar(60),no,,no,,Acción registrada
+Audit,audit_events,entity_type,varchar(50),no,,no,,Tipo de entidad
+Audit,audit_events,entity_id,uuid,no,,no,,Identificador afectado
+Audit,audit_events,previous_status,application_status,yes,,no,,Estado anterior
+Audit,audit_events,next_status,application_status,yes,,no,,Estado posterior
+Audit,audit_events,occurred_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Evento UTC
+Workflow,state_history,id,uuid,no,gen_random_uuid(),yes,,Transición
+Workflow,state_history,application_id,uuid,no,,no,application_revisions.application_id; evaluations.application_id,Expediente
+Workflow,state_history,revision_no,integer,no,,no,application_revisions.revision_no; evaluations.revision_no,Revisión que resulta del comando
+Workflow,state_history,command,workflow_command,no,,no,,Comando
+Workflow,state_history,from_status,application_status,yes,,no,,Nulo solo CREATE
+Workflow,state_history,to_status,application_status,no,,no,,Estado destino
+Workflow,state_history,version_after,integer,no,,no,,Versión resultante; admite saltos por edición
+Workflow,state_history,actor_id,uuid,no,,no,users.id,Actor
+Workflow,state_history,audit_event_id,uuid,no,,no,audit_events.id,Evento atómico y único
+Workflow,state_history,evaluation_id,uuid,yes,,no,evaluations.id,Evaluación solo para RECOMMEND
+Workflow,state_history,reason,varchar(1000),yes,,no,,Motivo cuando aplica
+Workflow,state_history,occurred_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Instante
+Workflow,decisions,id,uuid,no,gen_random_uuid(),yes,,Decisión
+Workflow,decisions,application_id,uuid,no,,no,application_revisions.application_id; evaluations.application_id,Expediente
+Workflow,decisions,revision_no,integer,no,,no,application_revisions.revision_no; evaluations.revision_no,Revisión
+Workflow,decisions,evaluation_id,uuid,no,,no,evaluations.id,Evaluación recomendada
+Workflow,decisions,supervisor_id,uuid,no,,no,users.id,Decisor
+Workflow,decisions,outcome,recommendation,no,,no,,APPROVE o REJECT
+Workflow,decisions,reason,varchar(1000),no,,no,,Motivo obligatorio
+Workflow,decisions,confirmed_at,timestamptz,no,,no,,Confirmación explícita
+Workflow,decisions,audit_event_id,uuid,no,,no,audit_events.id,Evento atómico
+Workflow,decisions,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Instante
+Workflow,idempotency_records,id,uuid,no,gen_random_uuid(),yes,,Registro
+Workflow,idempotency_records,actor_id,uuid,no,,no,users.id,Actor
+Workflow,idempotency_records,command,workflow_command,no,,no,,Comando
+Workflow,idempotency_records,resource_id,uuid,no,,no,,"Recurso ámbito; cliente para CREATE, expediente para demás"
+Workflow,idempotency_records,request_key,uuid,no,,no,,Idempotency-Key
+Workflow,idempotency_records,payload_hash,char(64),no,,no,,Hash canónico del payload
+Workflow,idempotency_records,application_id,uuid,no,,no,applications.id,Expediente resultante
+Workflow,idempotency_records,result_status,application_status,no,,no,,Estado de respuesta
+Workflow,idempotency_records,result_version,integer,no,,no,,Versión de respuesta
+Workflow,idempotency_records,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Commit
+Notifications,notifications,id,uuid,no,gen_random_uuid(),yes,,Notificación
+Notifications,notifications,audit_event_id,uuid,no,,no,audit_events.id,Evento fuente
+Notifications,notifications,recipient_id,uuid,no,,no,users.id,Usuario destinatario
+Notifications,notifications,kind,varchar(40),no,,no,,Tipo para plantilla
+Notifications,notifications,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Notifications,notifications,read_at,timestamptz,yes,,no,,Leída
+Notifications V1,outbox_messages,id,uuid,no,gen_random_uuid(),yes,,Mensaje
+Notifications V1,outbox_messages,notification_id,uuid,no,,no,notifications.id,Notificación
+Notifications V1,outbox_messages,status,outbox_status,no,'PENDING',no,,Estado de envío
+Notifications V1,outbox_messages,attempts,integer,no,0,no,,Intentos
+Notifications V1,outbox_messages,available_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Siguiente elegibilidad
+Notifications V1,outbox_messages,lease_token,uuid,yes,,no,,Token de worker
+Notifications V1,outbox_messages,lease_until,timestamptz,yes,,no,,Vencimiento de lease
+Notifications V1,outbox_messages,sent_at,timestamptz,yes,,no,,Envío SMTP confirmado
+Notifications V1,outbox_messages,last_error_code,varchar(50),yes,,no,,Error seguro; no payload
+Notifications V1,outbox_messages,created_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Creación
+Notifications V1,sla_alerts,id,uuid,no,gen_random_uuid(),yes,,Alerta
+Notifications V1,sla_alerts,assignment_id,uuid,no,,no,review_assignments.id,Asignación
+Notifications V1,sla_alerts,audit_event_id,uuid,no,,no,audit_events.id,Evento
+Notifications V1,sla_alerts,triggered_at,timestamptz,no,CURRENT_TIMESTAMP,no,,Detección
