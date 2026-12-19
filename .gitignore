@@ -1,0 +1,18 @@
+# Local secrets and data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+uploads/
+backups/
+*.log

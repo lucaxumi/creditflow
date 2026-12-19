@@ -1,0 +1,214 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_CreditFlow" targetNamespace="https://example.org/creditflow/bpmn">
+  <bpmn:process id="CreditFlowProcess" name="Gestión de solicitud simulada" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane0" name="Cliente / asesor asignado">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Draft</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Send</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Fix</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane1" name="Analista asignado">
+        <bpmn:flowNodeRef>Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Ready</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Correct</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Recommend</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane2" name="Supervisor">
+        <bpmn:flowNodeRef>Assign</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Decide</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Result</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Approved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Rejected</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane3" name="Evento de cancelación">
+        <bpmn:flowNodeRef>CancelSub</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Inicio" />
+    <bpmn:userTask id="Draft" name="Preparar expediente" />
+    <bpmn:userTask id="Send" name="Enviar / reenviar" />
+    <bpmn:userTask id="Assign" name="Asignar analista" />
+    <bpmn:userTask id="Review" name="Validar documentos y analizar" />
+    <bpmn:exclusiveGateway id="Ready" name="¿Completo?" />
+    <bpmn:userTask id="Correct" name="Solicitar corrección" />
+    <bpmn:userTask id="Fix" name="Corregir expediente" />
+    <bpmn:userTask id="Recommend" name="Registrar recomendación" />
+    <bpmn:userTask id="Decide" name="Decidir y justificar" />
+    <bpmn:exclusiveGateway id="Result" name="¿Decisión?" />
+    <bpmn:endEvent id="Approved" name="Aprobada" />
+    <bpmn:endEvent id="Rejected" name="Rechazada" />
+    <bpmn:subProcess id="CancelSub" name="Cancelación autorizada (antes de LISTA_DECISION)" triggeredByEvent="true">
+      <bpmn:startEvent id="CancelStart" name="Solicitud de cancelación válida" isInterrupting="true">
+        <bpmn:conditionalEventDefinition id="CancelCondition">
+          <bpmn:condition xsi:type="bpmn:tFormalExpression">Petición del cliente titular autorizada; estado BORRADOR, ENVIADA, EN_REVISION o CORRECCION; versión vigente. La API arbitra la concurrencia.</bpmn:condition>
+        </bpmn:conditionalEventDefinition>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="CancelTask" name="Cancelar y auditar (titular)" />
+      <bpmn:endEvent id="CancelEnd" name="Cancelada" />
+      <bpmn:sequenceFlow id="F14" sourceRef="CancelStart" targetRef="CancelTask" />
+      <bpmn:sequenceFlow id="F15" sourceRef="CancelTask" targetRef="CancelEnd" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Draft" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Draft" targetRef="Send" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Send" targetRef="Assign" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Assign" targetRef="Review" />
+    <bpmn:sequenceFlow id="F5" sourceRef="Review" targetRef="Ready" />
+    <bpmn:sequenceFlow id="F6" sourceRef="Ready" targetRef="Correct" name="No">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F7" sourceRef="Correct" targetRef="Fix" />
+    <bpmn:sequenceFlow id="F8" sourceRef="Fix" targetRef="Send" />
+    <bpmn:sequenceFlow id="F9" sourceRef="Ready" targetRef="Recommend" name="Sí">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Sí</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F10" sourceRef="Recommend" targetRef="Decide" />
+    <bpmn:sequenceFlow id="F11" sourceRef="Decide" targetRef="Result" />
+    <bpmn:sequenceFlow id="F12" sourceRef="Result" targetRef="Approved" name="Aprobar">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Aprobar</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F13" sourceRef="Result" targetRef="Rejected" name="Rechazar">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Rechazar</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="CreditFlowProcess">
+      <bpmndi:BPMNShape id="Shape_Lane0" bpmnElement="Lane0" isHorizontal="true">
+        <dc:Bounds x="20" y="30" width="1590" height="125" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane1" bpmnElement="Lane1" isHorizontal="true">
+        <dc:Bounds x="20" y="155" width="1590" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane2" bpmnElement="Lane2" isHorizontal="true">
+        <dc:Bounds x="20" y="345" width="1590" height="110" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane3" bpmnElement="Lane3" isHorizontal="true">
+        <dc:Bounds x="20" y="455" width="1590" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
+        <dc:Bounds x="170" y="70" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Draft" bpmnElement="Draft">
+        <dc:Bounds x="235" y="50" width="130" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Send" bpmnElement="Send">
+        <dc:Bounds x="415" y="50" width="130" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Assign" bpmnElement="Assign">
+        <dc:Bounds x="590" y="350" width="130" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Review" bpmnElement="Review">
+        <dc:Bounds x="765" y="175" width="145" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ready" bpmnElement="Ready">
+        <dc:Bounds x="950" y="190" width="46" height="46" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Correct" bpmnElement="Correct">
+        <dc:Bounds x="1040" y="175" width="140" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Fix" bpmnElement="Fix">
+        <dc:Bounds x="1040" y="50" width="140" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Recommend" bpmnElement="Recommend">
+        <dc:Bounds x="1040" y="260" width="140" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Decide" bpmnElement="Decide">
+        <dc:Bounds x="1230" y="350" width="140" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Result" bpmnElement="Result">
+        <dc:Bounds x="1420" y="365" width="46" height="46" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Approved" bpmnElement="Approved">
+        <dc:Bounds x="1530" y="338" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Rejected" bpmnElement="Rejected">
+        <dc:Bounds x="1530" y="402" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CancelSub" bpmnElement="CancelSub" isExpanded="true">
+        <dc:Bounds x="200" y="480" width="600" height="125" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CancelStart" bpmnElement="CancelStart">
+        <dc:Bounds x="235" y="525" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CancelTask" bpmnElement="CancelTask">
+        <dc:Bounds x="340" y="507" width="200" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CancelEnd" bpmnElement="CancelEnd">
+        <dc:Bounds x="650" y="525" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_F1" bpmnElement="F1">
+        <di:waypoint x="206" y="88" />
+        <di:waypoint x="235" y="88" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F2" bpmnElement="F2">
+        <di:waypoint x="365" y="88" />
+        <di:waypoint x="415" y="88" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F3" bpmnElement="F3">
+        <di:waypoint x="545" y="88" />
+        <di:waypoint x="565" y="88" />
+        <di:waypoint x="565" y="388" />
+        <di:waypoint x="590" y="388" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F4" bpmnElement="F4">
+        <di:waypoint x="720" y="388" />
+        <di:waypoint x="745" y="388" />
+        <di:waypoint x="745" y="213" />
+        <di:waypoint x="765" y="213" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F5" bpmnElement="F5">
+        <di:waypoint x="910" y="213" />
+        <di:waypoint x="950" y="213" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F6" bpmnElement="F6">
+        <di:waypoint x="996" y="213" />
+        <di:waypoint x="1040" y="213" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F7" bpmnElement="F7">
+        <di:waypoint x="1110" y="175" />
+        <di:waypoint x="1110" y="126" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F8" bpmnElement="F8">
+        <di:waypoint x="1040" y="65" />
+        <di:waypoint x="1000" y="65" />
+        <di:waypoint x="1000" y="40" />
+        <di:waypoint x="480" y="40" />
+        <di:waypoint x="480" y="50" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F9" bpmnElement="F9">
+        <di:waypoint x="973" y="236" />
+        <di:waypoint x="973" y="298" />
+        <di:waypoint x="1040" y="298" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F10" bpmnElement="F10">
+        <di:waypoint x="1180" y="298" />
+        <di:waypoint x="1200" y="298" />
+        <di:waypoint x="1200" y="388" />
+        <di:waypoint x="1230" y="388" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F11" bpmnElement="F11">
+        <di:waypoint x="1370" y="388" />
+        <di:waypoint x="1420" y="388" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F12" bpmnElement="F12">
+        <di:waypoint x="1466" y="388" />
+        <di:waypoint x="1490" y="388" />
+        <di:waypoint x="1490" y="356" />
+        <di:waypoint x="1530" y="356" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F13" bpmnElement="F13">
+        <di:waypoint x="1443" y="411" />
+        <di:waypoint x="1443" y="420" />
+        <di:waypoint x="1530" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F14" bpmnElement="F14">
+        <di:waypoint x="271" y="543" />
+        <di:waypoint x="340" y="543" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_F15" bpmnElement="F15">
+        <di:waypoint x="540" y="543" />
+        <di:waypoint x="650" y="543" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

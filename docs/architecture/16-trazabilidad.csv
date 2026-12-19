@@ -1,0 +1,74 @@
+﻿ID,Fuente Fase 1,Componente responsable,Evidencia prevista,Estado
+RF01,03-requisitos-funcionales.md,Identity,HU01/CA01.1; AT09,Planificado
+RF02,03-requisitos-funcionales.md,Identity,HU02/CA02.1; CP13/AT09,Planificado
+RF03,03-requisitos-funcionales.md,Identity,HU03/CA03.1; AT04,Planificado
+RF04,03-requisitos-funcionales.md,Customers,HU04/CA04.1; AT04,Planificado
+RF05,03-requisitos-funcionales.md,Customers,HU05/CA05.1; AT04,Planificado
+RF06,03-requisitos-funcionales.md,Products,HU06/CA06.1; CP12,Planificado
+RF07,03-requisitos-funcionales.md,FinancialAnalysis,HU07/CA07.1; CP01–03,Planificado
+RF08,03-requisitos-funcionales.md,FinancialAnalysis,HU08/CA08.1; CP01–02,Planificado
+RF09,03-requisitos-funcionales.md,Applications/Workflow,HU09/CA09.1; CP05–06,Planificado
+RF10,03-requisitos-funcionales.md,Documents,HU10/CA10.1; CP09,Planificado
+RF11,03-requisitos-funcionales.md,Documents/Workflow,HU11/CA11.1; CP05,Planificado
+RF12,03-requisitos-funcionales.md,FinancialAnalysis,HU12/CA12.1; CP04,Planificado
+RF13,03-requisitos-funcionales.md,FinancialAnalysis,HU13/CA13.1; CP04,Planificado
+RF14,03-requisitos-funcionales.md,Workflow,HU14/CA14.1; CP06/AT04,Planificado
+RF15,03-requisitos-funcionales.md,Workflow,HU15/CA15.1; CP06–07/10–11,Planificado
+RF16,03-requisitos-funcionales.md,Workflow,HU16/CA16.1; CP06,Planificado
+RF17,03-requisitos-funcionales.md,Workflow,HU17/CA17.1; CP07,Planificado
+RF18,03-requisitos-funcionales.md,Notifications,HU18/CA18.1; CP14,Planificado
+RF19,03-requisitos-funcionales.md,Notifications,HU19/CA19.1; CP14,Planificado
+RF20,03-requisitos-funcionales.md,Applications,HU20/CA20.1; CP08,Planificado
+RF21,03-requisitos-funcionales.md,Reporting,HU21/CA21.1; CP15,Planificado
+RF22,03-requisitos-funcionales.md,Reporting,HU22/CA22.1; CP15,Planificado
+RF23,03-requisitos-funcionales.md,Audit,HU23/CA23.1; CP11/AT02,Planificado
+RF24,03-requisitos-funcionales.md,Configuration,HU24/CA24.1; CP12,Planificado
+RNF01,04-requisitos-no-funcionales.md,Identity,AT09,Planificado
+RNF02,04-requisitos-no-funcionales.md,Identity/Policies,AT04,Planificado
+RNF03,04-requisitos-no-funcionales.md,HTTP/DTO,CA-T03,Planificado
+RNF04,04-requisitos-no-funcionales.md,HTTP/Persistence,AT04 + security tests,Planificado
+RNF05,04-requisitos-no-funcionales.md,Identity,AT09,Planificado
+RNF06,04-requisitos-no-funcionales.md,Documents/All,AT05,Planificado
+RNF07,04-requisitos-no-funcionales.md,Infrastructure/CI,secret scan,Planificado
+RNF08,04-requisitos-no-funcionales.md,API/Persistence,CP16/AT07,Planificado
+RNF09,04-requisitos-no-funcionales.md,Workflow/Persistence,CP10–11,Planificado
+RNF10,04-requisitos-no-funcionales.md,Persistence,constraint tests,Planificado
+RNF11,04-requisitos-no-funcionales.md,Web,CP17,Planificado
+RNF12,04-requisitos-no-funcionales.md,Web,CP17,Planificado
+RNF13,04-requisitos-no-funcionales.md,Web,CP17,Planificado
+RNF14,04-requisitos-no-funcionales.md,All modules,AT01,Planificado
+RNF15,04-requisitos-no-funcionales.md,CI/Workflow/FinancialAnalysis,coverage report,Planificado
+RNF16,04-requisitos-no-funcionales.md,Infrastructure,CP18/AT06,Planificado
+RNF17,04-requisitos-no-funcionales.md,HTTP/OpenAPI,contract review,Planificado
+RNF18,04-requisitos-no-funcionales.md,Common/Infrastructure,log review,Planificado
+RNF19,04-requisitos-no-funcionales.md,Persistence/Storage,CP18/AT12,Planificado
+RNF20,04-requisitos-no-funcionales.md,Git,Git review,Planificado
+RNF21,04-requisitos-no-funcionales.md,CI,CI run,Planificado
+RNF22,04-requisitos-no-funcionales.md,Audit/Workflow,CP11/AT02,Planificado
+RNF23,04-requisitos-no-funcionales.md,Web/Persistence,format tests,Planificado
+RN01,05-reglas-negocio.md,Identity,AT04,Planificado
+RN02,05-reglas-negocio.md,Customers,CP08/AT04,Planificado
+RN03,05-reglas-negocio.md,Products,CP12,Planificado
+RN04,05-reglas-negocio.md,Products,CP03,Planificado
+RN05,05-reglas-negocio.md,FinancialAnalysis,CP03,Planificado
+RN06,05-reglas-negocio.md,FinancialAnalysis,CP01–02,Planificado
+RN07,05-reglas-negocio.md,FinancialAnalysis,CP01–02,Planificado
+RN08,05-reglas-negocio.md,FinancialAnalysis,CP04,Planificado
+RN09,05-reglas-negocio.md,FinancialAnalysis,CP04,Planificado
+RN10,05-reglas-negocio.md,Applications/Workflow,CP05–06,Planificado
+RN11,05-reglas-negocio.md,Documents/Workflow,CP05,Planificado
+RN12,05-reglas-negocio.md,Documents,CP09,Planificado
+RN13,05-reglas-negocio.md,Workflow,CP06/AT04,Planificado
+RN14,05-reglas-negocio.md,Workflow,CP06/AT04,Planificado
+RN15,05-reglas-negocio.md,Workflow,CP07,Planificado
+RN16,05-reglas-negocio.md,Workflow,CP06 + terminal negative,Planificado
+RN17,05-reglas-negocio.md,Applications/Documents/Workflow,CP06 + revision tests,Planificado
+RN18,05-reglas-negocio.md,Workflow/Persistence,CP10,Planificado
+RN19,05-reglas-negocio.md,Workflow/Persistence,CP10/AT03,Planificado
+RN20,05-reglas-negocio.md,Workflow/Audit/Notifications,CP11,Planificado
+RN21,05-reglas-negocio.md,Audit/Common,log review,Planificado
+RN22,05-reglas-negocio.md,Notifications,CP14,Planificado
+RN23,05-reglas-negocio.md,FinancialAnalysis/Configuration,CP04/CP12,Planificado
+RN24,05-reglas-negocio.md,Workflow/FinancialAnalysis,CP07 + no auto-decision,Planificado
+RN25,05-reglas-negocio.md,Workflow,CP06 + cancellation negative,Planificado
+RN26,05-reglas-negocio.md,Reporting/Notifications,CP14–15,Planificado

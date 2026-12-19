@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant P0 as Supervisor
+    participant P1 as React
+    participant P2 as Workflow API
+    participant P3 as Políticas / dominio
+    participant P4 as PostgreSQL
+    P0->>P1: Confirma decisión y motivo
+    P1->>P2: POST decisión + versión + clave
+    P2->>P3: Valida rol, recurso y separación
+    P2->>P4: BEGIN; bloquear y releer expediente
+    P2->>P4: Consultar idempotencia y versión
+    P2->>P3: Validar estado y requisitos vigentes
+    P2->>P4: Actualizar + decisión + historial
+    P2->>P4: Auditoría + notificación + clave
+    P2->>P4: COMMIT (o ROLLBACK si falla)
+    P2->>P1: 200 resultado / 403 / 409
+    P1->>P0: Mostrar resultado confirmado
