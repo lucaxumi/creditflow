@@ -1,0 +1,41 @@
+{
+  "name": "creditflow",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
+  "scripts": {
+    "env:init": "node scripts/init-env.mjs",
+    "prisma:generate": "npm run prisma:generate -w @creditflow/api",
+    "dev:api": "npm run dev -w @creditflow/api",
+    "dev:web": "npm run dev -w @creditflow/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint apps/api/src apps/api/test apps/web/src apps/web/test scripts --ext .ts,.tsx,.mjs",
+    "format": "prettier --write \"apps/{api,web}/{src,test}/**/*.{ts,tsx,css}\" \"apps/{api,web}/*.{json,ts,cjs}\" \"scripts/*.mjs\" \"eslint.config.mjs\" \"package.json\"",
+    "format:check": "prettier --check \"apps/{api,web}/{src,test}/**/*.{ts,tsx,css}\" \"apps/{api,web}/*.{json,ts,cjs}\" \"scripts/*.mjs\" \"eslint.config.mjs\" \"package.json\"",
+    "smoke:compose": "node scripts/smoke-compose.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "eslint": "10.17.0",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.76.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.3",
+    "globals": "16.5.0",
+    "@types/node": "22.20.8"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
+  }
+}

@@ -8,7 +8,7 @@ CreditFlow is an educational portfolio project. Contributions are welcome, but s
 2. Open or reference an issue describing the problem, relevant requirement/story ID, acceptance criteria and scope.
 3. Create a focused branch (`feature/...`, `fix/...` or `docs/...`) from an up-to-date `main`.
 4. Make small, meaningful changes; add tests and documentation when applicable.
-5. Run `python3 scripts/check_docs.py`. When the application exists, run the documented lint, build and test commands in addition to this check.
+5. Run `python3 scripts/check_docs.py`. Run the lint, formatting, typecheck, test and build commands in the [development guide](docs/development/README.md), including the dependency audit check.
 6. Open a pull request using the template and explain any checks that are not applicable. Review before merging.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) with a clear English subject, for example `docs: refine application workflow` or `feat(identity): implement login`. Do not rewrite shared history or fabricate prior commits. Use semantic versioning for actual releases.
@@ -24,4 +24,4 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) with a clear En
 
 ## Current development status
 
-Phases 1 and 2 contain documentation and designs only. Application installation commands, dependencies, migrations, and runtime test instructions will be introduced when implemented.
+Phases 1–2 cover design and Phase 3 persistence. Phase 4 provides an executable local foundation and health/status functionality; business operations remain pending.

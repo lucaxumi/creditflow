@@ -31,17 +31,20 @@ jobs:
     # This password is exclusively for the disposable CI database service.
     env:
       DATABASE_URL: postgresql://creditflow_ci:ci_ephemeral_only@localhost:5432/creditflow_ci
+      CHECKPOINT_DISABLE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
       - name: Validate Prisma schema
-        run: npx --yes prisma@6.19.3 validate --schema apps/api/prisma/schema.prisma
+        run: npm run prisma:validate -w @creditflow/api
       - name: Apply tracked migration
-        run: npx --yes prisma@6.19.3 migrate deploy --schema apps/api/prisma/schema.prisma
+        run: npm run db:migrate -w @creditflow/api
       - name: Seed catalog and verify repeatability
         run: |
           for i in 1 2; do

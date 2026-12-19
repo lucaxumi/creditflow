@@ -1,6 +1,6 @@
 # CreditFlow
 
-**Estado:** Fase 3 — modelo de datos y migración PostgreSQL inicial. No existe aún una aplicación ejecutable.
+**Estado:** Fase 4 — entorno ejecutable local. Solo están disponibles la pantalla de estado y los endpoints de salud.
 
 Plataforma web de portafolio para gestionar solicitudes de crédito simuladas, desde el registro del cliente hasta una decisión humana y auditada. No pertenece a ningún banco ni realiza operaciones financieras reales.
 
@@ -10,10 +10,18 @@ Autor: Jean Lucas Cuasquer Criollo. Ingeniería de Sistemas / ADSO.
 Consultar el índice de [README.md](README.md). La documentación de requisitos se mantiene en español. El README en inglés se actualizará conforme exista evidencia de implementación.
 
 ## Instalación
-Pendiente de la fase de implementación. No se incluyen credenciales, datos reales ni instrucciones de ejecución que todavía no puedan comprobarse.
+Instala Docker Compose v2 y Node.js 22 LTS con npm (o Node.js 24 compatible). Desde la raíz:
+
+```bash
+npm run env:init
+docker compose up -d --build
+npm run smoke:compose
+```
+
+Abre http://127.0.0.1:8080/. Consulta la [guía de desarrollo, configuración y solución de problemas](docs/development/README.md). No se incluyen credenciales compartidas ni datos reales. Para detener conservando el volumen usa `docker compose down`.
 
 ## Fase 2 — diseño arquitectónico
-Consultar [documentación y diagramas editables](docs/architecture/README.md). La línea base de requisitos se conserva. No hay implementación ejecutable.
+Consultar [documentación y diagramas editables](docs/architecture/README.md). La línea base de requisitos se conserva. Esta fase aportó el diseño, no una implementación de negocio.
 
 ## Calidad y licencia
 
@@ -23,8 +31,12 @@ Consultar [documentación y diagramas editables](docs/architecture/README.md). L
 - Ejecutar `python3 scripts/check_docs.py` desde la raíz para validar enlaces locales, XML de diagramas y trazabilidad.
 - Material original bajo [licencia MIT](LICENSE); las dependencias y materiales de terceros conservan sus respectivas licencias.
 
-Próximo hito: Fase 4, configuración del entorno de aplicación. Todavía no hay una aplicación ejecutable.
+Próximo hito: Fase 5, autenticación, roles y módulos de negocio del backend. El entorno ejecutable no permite gestionar créditos todavía.
 
 ## Fase 3 — persistencia
 
-[Modelo de datos, ERD, diccionario, migración, semilla y pruebas](docs/database/README.md). El esquema no es una aplicación ejecutable.
+[Modelo de datos, ERD, diccionario, migración, semilla y pruebas](docs/database/README.md). El esquema se aplica al arrancar el entorno de la Fase 4.
+
+## Fase 4 — entorno ejecutable
+
+[Guía técnica y de desarrollo](docs/development/README.md) · [Decisión de actualización de Prisma](docs/development/adr-013-orm-upgrade.md).
