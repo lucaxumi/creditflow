@@ -1,0 +1,51 @@
+name: Database checks
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgresql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: creditflow_ci
+          POSTGRES_USER: creditflow_ci
+          POSTGRES_PASSWORD: ci_ephemeral_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U creditflow_ci -d creditflow_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # This password is exclusively for the disposable CI database service.
+    env:
+      DATABASE_URL: postgresql://creditflow_ci:ci_ephemeral_only@localhost:5432/creditflow_ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Prisma schema
+        run: npx --yes prisma@6.19.3 validate --schema apps/api/prisma/schema.prisma
+      - name: Apply tracked migration
+        run: npx --yes prisma@6.19.3 migrate deploy --schema apps/api/prisma/schema.prisma
+      - name: Seed catalog and verify repeatability
+        run: |
+          for i in 1 2; do
+            docker exec -i ${{ job.services.postgres.id }} psql -X -U creditflow_ci -d creditflow_ci -v ON_ERROR_STOP=1 < apps/api/prisma/seed.sql
+          done
+      - name: Execute SQL integrity tests
+        run: docker exec -i ${{ job.services.postgres.id }} psql -X -U creditflow_ci -d creditflow_ci -v ON_ERROR_STOP=1 < apps/api/prisma/tests/integrity.sql

@@ -1,0 +1,103 @@
+digraph CreditFlow {
+graph [rankdir=LR, bgcolor="white", splines=ortho, nodesep=0.22, ranksep=0.55, pad=0.2, fontname="Arial", label="CreditFlow · physical data model · FK overview", labelloc=t];
+node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, color="#475569"];
+edge [color="#94a3b8", arrowsize=0.55];
+subgraph cluster_0 { label="Identity"; color="#cbd5e1"; style="rounded";
+users [label="users", fillcolor="#d9e8f6"];
+auth_sessions [label="auth_sessions", fillcolor="#d9e8f6"];
+}
+subgraph cluster_1 { label="Identity V1"; color="#cbd5e1"; style="rounded";
+password_reset_tokens [label="password_reset_tokens", fillcolor="#d9e8f6"];
+}
+subgraph cluster_2 { label="Customers"; color="#cbd5e1"; style="rounded";
+customers [label="customers", fillcolor="#dcefe3"];
+advisor_assignments [label="advisor_assignments", fillcolor="#dcefe3"];
+}
+subgraph cluster_3 { label="Configuration"; color="#cbd5e1"; style="rounded";
+rule_versions [label="rule_versions", fillcolor="#fae9c8"];
+}
+subgraph cluster_4 { label="Products"; color="#cbd5e1"; style="rounded";
+credit_products [label="credit_products", fillcolor="#fae9c8"];
+product_versions [label="product_versions", fillcolor="#fae9c8"];
+document_requirements [label="document_requirements", fillcolor="#fae9c8"];
+}
+subgraph cluster_5 { label="Applications"; color="#cbd5e1"; style="rounded";
+applications [label="applications", fillcolor="#e6def6"];
+application_revisions [label="application_revisions", fillcolor="#e6def6"];
+}
+subgraph cluster_6 { label="FinancialAnalysis"; color="#cbd5e1"; style="rounded";
+financial_snapshots [label="financial_snapshots", fillcolor="#f6dce7"];
+evaluations [label="evaluations", fillcolor="#f6dce7"];
+}
+subgraph cluster_7 { label="Documents"; color="#cbd5e1"; style="rounded";
+documents [label="documents", fillcolor="#e4eff1"];
+document_versions [label="document_versions", fillcolor="#e4eff1"];
+revision_documents [label="revision_documents", fillcolor="#e4eff1"];
+document_validations [label="document_validations", fillcolor="#e4eff1"];
+}
+subgraph cluster_8 { label="Workflow"; color="#cbd5e1"; style="rounded";
+review_assignments [label="review_assignments", fillcolor="#f6e0d7"];
+state_history [label="state_history", fillcolor="#f6e0d7"];
+decisions [label="decisions", fillcolor="#f6e0d7"];
+idempotency_records [label="idempotency_records", fillcolor="#f6e0d7"];
+}
+subgraph cluster_9 { label="Audit"; color="#cbd5e1"; style="rounded";
+audit_events [label="audit_events", fillcolor="#e1e5ec"];
+}
+subgraph cluster_10 { label="Notifications"; color="#cbd5e1"; style="rounded";
+notifications [label="notifications", fillcolor="#dcece2"];
+}
+subgraph cluster_11 { label="Notifications V1"; color="#cbd5e1"; style="rounded";
+outbox_messages [label="outbox_messages", fillcolor="#dcece2"];
+sla_alerts [label="sla_alerts", fillcolor="#dcece2"];
+}
+auth_sessions -> users;
+password_reset_tokens -> users;
+customers -> users;
+advisor_assignments -> customers;
+advisor_assignments -> users;
+rule_versions -> users;
+product_versions -> credit_products;
+product_versions -> rule_versions;
+product_versions -> users;
+document_requirements -> product_versions;
+applications -> advisor_assignments;
+applications -> application_revisions;
+applications -> customers;
+applications -> product_versions;
+applications -> users;
+application_revisions -> applications;
+application_revisions -> users;
+financial_snapshots -> application_revisions;
+financial_snapshots -> users;
+documents -> applications;
+documents -> document_requirements;
+document_versions -> documents;
+document_versions -> users;
+revision_documents -> application_revisions;
+revision_documents -> document_versions;
+revision_documents -> documents;
+review_assignments -> application_revisions;
+review_assignments -> users;
+document_validations -> review_assignments;
+document_validations -> revision_documents;
+evaluations -> financial_snapshots;
+evaluations -> review_assignments;
+audit_events -> applications;
+audit_events -> users;
+state_history -> application_revisions;
+state_history -> audit_events;
+state_history -> evaluations;
+state_history -> users;
+decisions -> application_revisions;
+decisions -> audit_events;
+decisions -> evaluations;
+decisions -> users;
+idempotency_records -> applications;
+idempotency_records -> users;
+notifications -> audit_events;
+notifications -> users;
+outbox_messages -> notifications;
+sla_alerts -> audit_events;
+sla_alerts -> review_assignments;
+}

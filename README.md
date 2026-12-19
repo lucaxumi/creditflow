@@ -1,6 +1,6 @@
 # CreditFlow
 
-> **Status:** Phase 2 — architecture design; Phase 1 requirements baseline (draft). No application has been implemented yet.
+> **Status:** Phase 3 — database design and initial persistence migration. No runnable application yet.
 
 CreditFlow is a portfolio project for the simulated management of credit applications, including document review, financial calculations, human decisions and auditability. It is not affiliated with a bank and is not intended for real lending.
 
@@ -24,7 +24,7 @@ React + TypeScript + Vite, NestJS, PostgreSQL, Prisma, MinIO, Mailpit, Docker Co
 [Leer en español](README.es.md)
 
 ## Running the application
-Not available yet. Phases 1–2 are documentation only. Future releases will provide a reproducible Docker setup, synthetic seed data, tests and screenshots.
+Not available yet. Phases 1–2 cover documentation; Phase 3 adds the physical PostgreSQL model and database checks. Future releases will provide a reproducible Docker setup, synthetic seed data, tests and screenshots.
 
 ## License
 Original project material is licensed under the [MIT License](LICENSE). Third-party materials and dependencies remain subject to their respective terms.
@@ -41,4 +41,8 @@ See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, depl
 
 ## Next milestone
 
-Phase 3: physical database design, constraints, migration strategy and data model traceability. The application, runtime tests, deployment and release remain future work.
+Phase 4: project runtime setup; NestJS and React application implementation remains future work.
+
+## Phase 3 — database design
+
+[Data model, ERD, dictionary, migration, seed and tests](docs/database/README.md). Database integration checks are separate from the future application runtime tests.
