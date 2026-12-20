@@ -15,6 +15,7 @@ import {
   requireEditable,
   bumpApplication,
 } from '../applications/application-access';
+import { lockAnalystReview } from '../reviews/review-access';
 import { validateUpload } from './document-validation';
 import type {
   DocumentChecklistDto,
@@ -202,23 +203,50 @@ export class DocumentService {
     correlation: string,
   ) {
     const n = parseVersion(rawVersion, 1);
-    const record = await this.db.$transaction(async (tx) => {
-      const a = await lockApplication(tx, actor, id);
-      await this.requireDocument(tx, a, docId);
+    const authorized = await this.db.$transaction(async (tx) => {
+      const scope = await this.downloadScope(tx, actor, id, docId, n);
       const record = await tx.documentVersions.findUnique({
         where: { document_id_version_no: { document_id: docId, version_no: n } },
       });
       if (!record) throw unavailable();
-      return record;
+      return { record, assignmentId: scope.assignmentId };
     });
+    const record = authorized.record;
     const bytes = await this.storage.get(record.object_key, record.size_bytes, record.sha256);
     // Recheck after IO; no bytes leave the server unless the audit commits.
     await this.db.$transaction(async (tx) => {
-      const a = await lockApplication(tx, actor, id);
-      await this.requireDocument(tx, a, docId);
-      await this.audit(tx, actor, a, record.object_key, 'DOCUMENT_VERSION_DOWNLOADED', correlation);
+      const scope = await this.downloadScope(tx, actor, id, docId, n);
+      if (scope.assignmentId !== authorized.assignmentId) throw unavailable();
+      await this.audit(
+        tx,
+        actor,
+        scope.a,
+        record.object_key,
+        'DOCUMENT_VERSION_DOWNLOADED',
+        correlation,
+      );
     });
     return { metadata: present(record), bytes };
+  }
+
+  private async downloadScope(tx: Tx, actor: Principal, id: string, docId: string, n: number) {
+    if (actor.role === 'ANALYST') {
+      const { a, assignment } = await lockAnalystReview(tx, actor, id);
+      const link = await tx.revisionDocuments.findFirst({
+        where: {
+          application_id: a.id,
+          revision_no: a.current_revision_no,
+          document_id: docId,
+          document_version_no: n,
+        },
+        select: { document_id: true },
+      });
+      if (!link) throw unavailable();
+      return { a, assignmentId: assignment.id };
+    }
+    const a = await lockApplication(tx, actor, id);
+    await this.requireDocument(tx, a, docId);
+    return { a, assignmentId: null };
   }
 
   private async requireDocument(tx: Tx, a: Applications, docId: string) {

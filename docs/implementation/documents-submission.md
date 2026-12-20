@@ -76,3 +76,5 @@ El script solo agrega variables faltantes y no rota contraseñas. `docker compos
 Pruebas locales: firmas, tamaño, MIME, saneamiento, integridad, roles, contratos multipart y control de respuesta. CI de Compose ejercita archivos sintéticos reales a través de Nginx, persistencia S3 y PostgreSQL, reemplazo, descarga exacta de versiones anteriores, faltantes, reintentos de envío, bloqueo de edición posterior, denegación anónima y permisos mínimos. El smoke crea datos ficticios; ejecutar únicamente contra un entorno desechable. La verificación de npm audit es temporal y no escanea imágenes ni sus componentes.
 
 Siguiente: asignar analistas autorizados, implementar cálculos descriptivos de capacidad de pago y preparar revisión documental humana antes de decisión (RF11/RF13-16).
+
+**Actualización Fase 5D:** [revisión y evaluación](review-evaluation.md) habilita la corrección, reenvío, revisión documental e indicadores para analistas activos asignados; la decisión final sigue pendiente.

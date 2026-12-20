@@ -30,3 +30,7 @@ Estado de todos: propuestos, pendientes de revisión del autor; no ejecutados.
 ## ADR 014 — servidor S3 compatible mantenido
 
 La implementación de ADR 005 usa temporalmente RustFS local y AWS SDK v3 por [fin de mantenimiento de MinIO Community Edition](https://github.com/minio/minio) y los avisos de dependencias del SDK MinIO. Se conserva el contrato S3 y la mediación por API; no se requiere licencia comercial ni exposición de almacenamiento. Ver [decisiones operativas y límites](../implementation/documents-submission.md).
+
+## ADR 015 — evaluación descriptiva y alcance de revisión
+
+La Fase 5D utiliza la cuota regular del motor fixed-payment-v1 y la regla asociada al producto congelado. Reasignar o solicitar corrección invalida las validaciones para la nueva asignación, conservando evidencias históricas. Un analista puede recomendar, no decidir. El SLA reinicia por asignación explícita. [Contrato, fórmulas y pruebas](../implementation/review-evaluation.md).

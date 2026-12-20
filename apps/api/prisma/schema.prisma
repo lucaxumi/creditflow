@@ -41,6 +41,7 @@ enum ApplicationStatus {
 enum DocumentStatus {
   VALID
   OBSERVED
+  PENDING
   @@map("document_status")
 }
 

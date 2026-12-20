@@ -96,7 +96,7 @@ export class DocumentController {
     return this.documents.history(actorOf(req), id, documentId, query.after);
   }
 
-  @Roles('CLIENT', 'ADVISOR')
+  @Roles('CLIENT', 'ADVISOR', 'ANALYST')
   @Get('documents/:documentId/versions/:version/content')
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')

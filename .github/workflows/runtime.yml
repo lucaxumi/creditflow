@@ -57,6 +57,8 @@ jobs:
         run: |
           export BOOTSTRAP_EMAIL=admin@example.test
           export BOOTSTRAP_PASSWORD="$(node -e "process.stdout.write(require('node:crypto').randomBytes(24).toString('hex'))")"
+          echo "::add-mask::$BOOTSTRAP_PASSWORD"
+          printf "BOOTSTRAP_PASSWORD=%s\n" "$BOOTSTRAP_PASSWORD" >> "$GITHUB_ENV"
           docker compose run --rm -e BOOTSTRAP_EMAIL -e BOOTSTRAP_PASSWORD migrate npm run admin:bootstrap -w @creditflow/api
           npm run smoke:identity
           npm run smoke:phase5b
@@ -109,6 +111,27 @@ jobs:
       - name: Verify limited PostgreSQL privileges
         run: |
           docker compose exec -T db sh -ec 'PGPASSWORD="$CREDITFLOW_RUNTIME_PASSWORD" psql -X -h 127.0.0.1 -U creditflow_runtime -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT (NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND has_table_privilege(current_user, '\''public.applications'\'', '\''SELECT'\'') AND NOT has_table_privilege(current_user, '\''public.applications'\'', '\''DELETE'\'') AND NOT has_table_privilege(current_user, '\''public.decisions'\'', '\''SELECT'\'') AND has_table_privilege(current_user, '\''public.document_versions'\'', '\''INSERT'\'') AND NOT has_table_privilege(current_user, '\''public.document_versions'\'', '\''UPDATE'\'') AND NOT has_table_privilege(current_user, '\''public.document_versions'\'', '\''DELETE'\'') AND NOT has_table_privilege(current_user, '\''public.state_history'\'', '\''UPDATE'\'') AND NOT has_table_privilege(current_user, '\''public.idempotency_records'\'', '\''UPDATE'\'') AND NOT has_table_privilege(current_user, '\''public.notifications'\'', '\''SELECT'\'') AND NOT has_schema_privilege(current_user, '\''public'\'', '\''CREATE'\'') AND has_table_privilege(current_user, '\''public.users'\'', '\''SELECT'\'') AND has_table_privilege(current_user, '\''public.customers'\'', '\''SELECT'\'') AND NOT has_table_privilege(current_user, '\''public.customers'\'', '\''DELETE'\'') AND has_table_privilege(current_user, '\''public.product_versions'\'', '\''INSERT'\'') AND NOT has_table_privilege(current_user, '\''public.product_versions'\'', '\''DELETE'\'') AND NOT has_table_privilege(current_user, '\''public.rule_versions'\'', '\''UPDATE'\'') AND has_table_privilege(current_user, '\''public.audit_events'\'', '\''INSERT'\'') AND NOT has_table_privilege(current_user, '\''public.audit_events'\'', '\''SELECT'\'') AND NOT has_table_privilege(current_user, '\''public.audit_events'\'', '\''UPDATE'\'') AND NOT has_table_privilege(current_user, '\''public.audit_events'\'', '\''DELETE'\'')) FROM pg_roles WHERE rolname=current_user"' | grep -qx t
+      - name: Exercise review assignment, correction, calculation and recommendation
+        run: |
+          export BOOTSTRAP_EMAIL=admin@example.test
+          # The previous independent identity/customer fixture exhausted the
+          # process-local account-creation limiter. Restart ONLY the disposable
+          # CI API between suites; keep the production limiter unchanged.
+          docker compose restart api
+          npm run smoke:compose
+          # Reuse the disposable bootstrap password stored only in the runner environment.
+          npm run smoke:phase5d
+      - name: Verify review evidence, scoped privileges and no automatic decision
+        run: |
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT count(*) = 1 FROM applications a JOIN evaluations e ON e.application_id=a.id AND e.revision_no=a.current_revision_no JOIN review_assignments r ON r.id=e.assignment_id JOIN state_history h ON h.evaluation_id=e.id AND h.command='RECOMMEND' JOIN idempotency_records i ON i.application_id=a.id AND i.command='RECOMMEND' WHERE a.status='LISTA_DECISION' AND a.version=13 AND a.current_revision_no=2 AND r.ended_at IS NULL AND e.new_installment=91046 AND e.available_before=700000 AND e.available_after=608954 AND e.debt_ratio_pct=19.5523 AND i.result_version=13" | grep -qx t
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT count(*)=4 AND count(*) FILTER (WHERE end_reason='REASSIGNED')=1 AND count(*) FILTER (WHERE end_reason='CORRECTION')=1 AND count(*) FILTER (WHERE end_reason='CANCELLED')=1 AND count(*) FILTER (WHERE ended_at IS NULL)=1 FROM review_assignments" | grep -qx t
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT count(*)=3 AND count(*) FILTER (WHERE status='OBSERVED')=1 AND count(*) FILTER (WHERE status='PENDING')=1 AND count(*) FILTER (WHERE status='VALID')=1 FROM document_validations" | grep -qx t
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT count(*)=2 FROM revision_documents d JOIN applications a ON a.id=d.application_id WHERE a.status='LISTA_DECISION' AND d.revision_no=d.document_version_no" | grep -qx t
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT count(*)=0 FROM decisions" | grep -qx t
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT count(*)=1 FROM state_history h JOIN audit_events e ON e.id=h.audit_event_id JOIN notifications n ON n.audit_event_id=e.id JOIN applications a ON a.id=h.application_id JOIN customers c ON c.id=a.customer_id AND c.user_id=n.recipient_id WHERE h.command='REQUEST_CORRECTION' AND h.reason IS NOT NULL" | grep -qx t
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -Atc "SELECT has_table_privilege('creditflow_runtime','public.evaluations','INSERT') AND NOT has_table_privilege('creditflow_runtime','public.evaluations','UPDATE') AND NOT has_table_privilege('creditflow_runtime','public.document_validations','DELETE') AND has_column_privilege('creditflow_runtime','public.review_assignments','ended_at','UPDATE') AND NOT has_column_privilege('creditflow_runtime','public.review_assignments','analyst_id','UPDATE') AND NOT has_table_privilege('creditflow_runtime','public.decisions','SELECT') AND NOT has_table_privilege('creditflow_runtime','public.decisions','INSERT')" | grep -qx t
+          if docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -c "UPDATE document_validations SET status='VALID'"; then exit 1; fi
+          if docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 -c "UPDATE evaluations SET reason='changed'"; then exit 1; fi
       - name: Show container state
         if: always()
         run: |
