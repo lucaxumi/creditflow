@@ -255,9 +255,10 @@ export class CatalogService {
         required: r.required,
       })),
     });
-    // Database timestamp satisfies the constraint and triggers protect the now
-    // published version and its complete checklist from changes.
-    await tx.$executeRaw`UPDATE public.product_versions SET published_at = CURRENT_TIMESTAMP WHERE id = ${next.id}::uuid`;
+    // CURRENT_TIMESTAMP is the start of the transaction; Prisma may populate
+    // created_at later. Use the actual database clock, bounded by created_at.
+    // Triggers protect the published version and complete checklist.
+    await tx.$executeRaw`UPDATE public.product_versions SET published_at = GREATEST(clock_timestamp(), created_at) WHERE id = ${next.id}::uuid`;
     await appendEvent(
       tx,
       actor,
