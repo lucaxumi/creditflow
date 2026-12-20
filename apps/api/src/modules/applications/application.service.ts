@@ -14,6 +14,7 @@ import {
 } from '../../generated/prisma/client';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service';
 import type { Principal } from '../identity/identity.service';
+import { activeAssignment, closeAssignment } from '../reviews/review-access';
 import { requireActor, translateConflict, type Tx } from '../shared/authorized-transaction';
 import type {
   ApplicationDto,
@@ -350,9 +351,13 @@ export class ApplicationService {
         const replay = await this.replay(tx, actor, 'CANCEL', a.id, dto.requestKey, hash);
         if (replay) return replay;
         if (a.version !== dto.version) throw new ConflictException('Stale application version');
-        // Cancellation in EN_REVISION requires closing the active assignment in the next phase.
-        if (!['BORRADOR', 'ENVIADA', 'CORRECCION'].includes(a.status))
+        if (!['BORRADOR', 'ENVIADA', 'CORRECCION', 'EN_REVISION'].includes(a.status))
           throw new ConflictException('Cancellation unavailable in this state');
+        if (a.status === 'EN_REVISION') {
+          const assignment = await activeAssignment(tx, a);
+          if (!assignment) throw new ConflictException('Review assignment unavailable');
+          await closeAssignment(tx, assignment, 'CANCELLED');
+        }
         const next = await tx.applications.update({
           where: { id: a.id, version: a.version },
           data: { status: 'CANCELADA', version: { increment: 1 }, updated_at: new Date() },

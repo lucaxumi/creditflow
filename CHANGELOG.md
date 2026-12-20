@@ -12,9 +12,10 @@ All notable changes are documented in this file. Versions will be assigned to ac
 - Phase 5A: identity API with Argon2id, short JWTs, transactional refresh rotation and family revocation, signed CSRF, internal accounts, default-deny roles, append-only audit and integration tests.
 - Phase 5B: scoped customer profiles, authorized advisor assignment history, atomic product publication and immutable catalog versions, pure decimal COP amortization, integration and role-boundary tests.
 - Phase 5C.1: scoped credit application drafts, immutable product pinning, idempotent creation and cancellation, optimistic aggregate version, exact monthly financial inputs, state history and atomic cancellation audit/notification; database grants and integration checks.
+- Phase 5D: supervisor review queue, immutable assignment history, active analyst scope, current-version document validation, correction revisions, exact descriptive financial indicators, human recommendation, transactional review commands and in-review cancellation.
 - Phase 5C.2: private S3-compatible object storage, non-admin bucket identity, bounded multipart intake, content signatures, immutable document versions, integrity-checked audited downloads, complete and idempotent submission with frozen revisions and notifications.
 - Repository foundation: MIT license, contribution and security policies, editor settings, issue templates and documentation checks.
 
 ### Status
 - Phase 1 requirements and backlog retained; design and implementation validation remain pending.
-- Local runtime, identity, customers, catalog, simulation and application, document and submission backend. Review workflow, frontend business UI, ability-to-pay evaluation and production deployment remain pending.
+- Local runtime, identity, customers, catalog, simulation and application, document and submission backend. Review workflow and descriptive evaluation implemented. Final human decision, frontend business UI and production deployment remain pending.

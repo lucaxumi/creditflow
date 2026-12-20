@@ -1,6 +1,6 @@
 # CreditFlow
 
-> **Status:** Phase 5C.2 — identity, profiles, catalog, simulation, scoped applications, private versioned documents and submission. Review/evaluation remain pending.
+> **Status:** Phase 5D — identity, catalog, scoped applications, private documents, review assignment, financial indicators, corrections and human recommendation. Final decision and business UI remain pending.
 
 CreditFlow is a portfolio project for the simulated management of credit applications, including document review, financial calculations, human decisions and auditability. It is not affiliated with a bank and is not intended for real lending.
 
@@ -32,7 +32,7 @@ docker compose up -d --build
 npm run smoke:compose
 ```
 
-Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity, customer, simulation, draft, private document and submission APIs are available; frontend login and review workflow are pending. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database and document data. Existing environments must run `npm run env:init -- --upgrade-storage` before rebuilding.
+Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity, customer, simulation, application, documents, submission and review APIs are available; frontend login and final decision are pending. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database and document data. Existing environments must run `npm run env:init -- --upgrade-storage` before rebuilding.
 
 ## License
 Original project material is licensed under the [MIT License](LICENSE). Third-party materials and dependencies remain subject to their respective terms.
@@ -49,7 +49,7 @@ See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, depl
 
 ## Next milestone
 
-Phase 5D: review assignment and financial evaluation.
+Phase 5E: final human decision, separation of duties and decision audit.
 
 ## Phase 3 — database design
 
@@ -74,3 +74,7 @@ Phase 5D: review assignment and financial evaluation.
 ## Phase 5C.2 — private documents and submission
 
 [Document API, storage decision, integrity, versioning and submission](docs/implementation/documents-submission.md). The S3 API remains compatible with MinIO; the local container uses RustFS because MinIO Community Edition is unmaintained.
+
+## Phase 5D — human review and descriptive evaluation
+
+[Review assignment, document validation, correction, financial indicators and human recommendation](docs/implementation/review-evaluation.md). No automated lending or final decision.
