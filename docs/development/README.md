@@ -68,7 +68,7 @@ npm workspaces usa un package-lock.json común y dependencias directas exactas. 
 | GET /api/v1/health/live | 200 si el proceso responde, incluso con BD caída |
 | GET /api/v1/health/ready | 200 cuando se puede conectar y existe la tabla inicial; 503 sanitizado si falla |
 | GET /api/docs-json | OpenAPI del contrato actual |
-| GET /api/v1/applications | 404 porque aún no existe ese módulo |
+| GET /api/v1/applications | 401 sin token Bearer válido; 200 con cliente/asesor autorizado |
 
 Readiness consulta un catálogo de PostgreSQL, no datos de cliente. Detecta la presencia de la tabla de la migración inicial, no un certificado de que toda migración futura esté aplicada. La UI distingue el API caído (estado de BD sin comprobar) de un API vivo con readiness fallida. Cada respuesta tiene correlación X-Request-Id, creada por el servidor. Helmet establece cabeceras defensivas; ValidationPipe se deja preparado para DTOs futuros. CSP de Nginx y proxy de mismo origen evitan habilitar CORS global. No registrar cuerpos de petición, tokens ni detalles de conexión. La configuración inválida termina el proceso con un mensaje genérico.
 
@@ -105,3 +105,5 @@ Se deshabilitan scripts automáticos de instalación de terceros en `.npmrc`; la
 Para instalaciones previas de Fase 4, ejecutar `npm run env:init -- --upgrade-auth` antes de reconstruir. La Fase 5A otorga permisos mínimos a users/auth_sessions y solo INSERT a audit_events; los datos de solicitudes permanecen inaccesibles.
 
 La Fase 5B añade [clientes, catálogo y simulación](../implementation/customers-catalog-simulation.md), con permisos limitados y sin acceso a solicitudes ni documentos. La pantalla web sigue mostrando disponibilidad; API de negocio accesible con Bearer válido.
+
+La Fase 5C.1 añade [borradores, captura financiera, historial y cancelación](../implementation/application-drafts.md). La migración 000400 conserva los datos existentes; no requiere nuevos secretos. Los documentos y el envío permanecerán deshabilitados hasta la Fase 5C.2.

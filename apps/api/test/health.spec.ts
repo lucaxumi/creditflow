@@ -68,7 +68,7 @@ describe('health HTTP contract', () => {
     expect(response.body.paths).toHaveProperty('/api/v1/health/ready');
   });
 
-  it('returns 404 for unimplemented application endpoints', async () => {
-    await request(app.getHttpServer()).get('/api/v1/applications').expect(404);
+  it('requires authentication for application endpoints', async () => {
+    await request(app.getHttpServer()).get('/api/v1/applications').expect(401);
   });
 });
