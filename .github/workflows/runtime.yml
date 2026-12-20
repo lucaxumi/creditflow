@@ -114,6 +114,11 @@ jobs:
       - name: Exercise review assignment, correction, calculation and recommendation
         run: |
           export BOOTSTRAP_EMAIL=admin@example.test
+          # The previous independent identity/customer fixture exhausted the
+          # process-local account-creation limiter. Restart ONLY the disposable
+          # CI API between suites; keep the production limiter unchanged.
+          docker compose restart api
+          npm run smoke:compose
           # Reuse the disposable bootstrap password stored only in the runner environment.
           npm run smoke:phase5d
       - name: Verify review evidence, scoped privileges and no automatic decision
