@@ -27,6 +27,7 @@ import {
   CreateApplicationDto,
   EditTermsDto,
   HistoryPageDto,
+  SubmitApplicationDto,
   HistoryQueryDto,
 } from './application.dto';
 import { ApplicationService } from './application.service';
@@ -101,6 +102,20 @@ export class ApplicationController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.applications.capture(actorOf(req), id, dto, correlationOf(res));
+  }
+
+  @Roles('CLIENT', 'ADVISOR')
+  @Post(':id/submit')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ApplicationReceiptDto })
+  submit(
+    @Req() req: IdentityRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SubmitApplicationDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.applications.submit(actorOf(req), id, dto, correlationOf(res));
   }
 
   @Roles('CLIENT')

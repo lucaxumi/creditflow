@@ -54,4 +54,22 @@ describe('environment configuration', () => {
     expect(() => readEnvironment({ ...fixture, NODE_ENV: 'staging' })).toThrow('NODE_ENV');
     expect(() => readEnvironment({ ...fixture, HOST: 'public.example' })).toThrow('HOST');
   });
+
+  it('rejects partial storage credentials and disallows insecure remote configuration', () => {
+    expect(() => readEnvironment({ ...fixture, S3_ENDPOINT: 'http://storage:9000' })).toThrow(
+      'S3_ENDPOINT',
+    );
+    const storage = {
+      S3_ENDPOINT: 'http://storage:9000',
+      S3_ACCESS_KEY: 'a'.repeat(32),
+      S3_SECRET_KEY: 'b'.repeat(64),
+    };
+    expect(readEnvironment({ ...fixture, ...storage }).storage?.endpoint).toBe(
+      'http://storage:9000',
+    );
+    expect(() =>
+      readEnvironment({ ...fixture, ...storage, S3_ENDPOINT: 'http://example.test:9000' }),
+    ).toThrow('HTTPS');
+    expect(() => readEnvironment({ ...fixture, NODE_ENV: 'production' })).toThrow('S3_ENDPOINT');
+  });
 });

@@ -7,6 +7,11 @@ export interface AppConfig {
   readonly jwtSecret: string;
   readonly authOrigins: readonly string[];
   readonly localHttp: boolean;
+  readonly storage?: {
+    readonly endpoint: string;
+    readonly accessKey: string;
+    readonly secretKey: string;
+  };
   readonly nodeEnv: 'development' | 'test' | 'production';
 }
 
@@ -66,6 +71,37 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env): AppConfig
       throw new Error('AUTH_ALLOWED_ORIGINS must contain exact trusted origins');
     }
   }
+  const storageValues = [env.S3_ENDPOINT, env.S3_ACCESS_KEY, env.S3_SECRET_KEY];
+  let storage: AppConfig['storage'];
+  if (storageValues.some(Boolean) || nodeEnv === 'production') {
+    const [endpoint, accessKey, secretKey] = storageValues;
+    try {
+      const url = new URL(endpoint ?? '');
+      if (
+        !accessKey ||
+        !/^[-a-zA-Z0-9]{16,64}$/.test(accessKey) ||
+        !secretKey ||
+        !/^[a-zA-Z0-9+/=_-]{32,128}$/.test(secretKey) ||
+        url.username ||
+        url.password ||
+        url.pathname !== '/' ||
+        url.search ||
+        url.hash ||
+        (url.protocol !== 'https:' &&
+          !(
+            localHttp &&
+            url.protocol === 'http:' &&
+            ['storage', '127.0.0.1', 'localhost'].includes(url.hostname)
+          ))
+      )
+        throw new Error();
+      storage = Object.freeze({ endpoint: url.origin, accessKey, secretKey });
+    } catch {
+      throw new Error(
+        'S3_ENDPOINT and strong S3 credentials are required; non-local storage requires HTTPS',
+      );
+    }
+  }
   return Object.freeze({
     databaseUrl,
     port,
@@ -74,5 +110,6 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env): AppConfig
     jwtSecret,
     authOrigins: Object.freeze(authOrigins),
     localHttp,
+    ...(storage ? { storage } : {}),
   });
 }

@@ -26,3 +26,7 @@ Estado de todos: propuestos, pendientes de revisión del autor; no ejecutados.
 - Escala NUMERIC, política de redondeo intermedio, definición de indicadores y snapshots de evaluación; respetar RN06–09.
 - Validación de archivos externa, consentimiento de evaluadores, retención/borrado sintético, estrategia de demo pública: fuera de autorización inicial.
 - Plan original no cambia; reestimar esfuerzo conforme se implemente.
+
+## ADR 014 — servidor S3 compatible mantenido
+
+La implementación de ADR 005 usa temporalmente RustFS local y AWS SDK v3 por [fin de mantenimiento de MinIO Community Edition](https://github.com/minio/minio) y los avisos de dependencias del SDK MinIO. Se conserva el contrato S3 y la mediación por API; no se requiere licencia comercial ni exposición de almacenamiento. Ver [decisiones operativas y límites](../implementation/documents-submission.md).
