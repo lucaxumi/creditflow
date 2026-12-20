@@ -11,8 +11,9 @@ All notable changes are documented in this file. Versions will be assigned to ac
 - Phase 4: executable NestJS and React foundation, environment status screen, health and OpenAPI routes, independent PostgreSQL runtime identity, Docker Compose, locked npm workspaces, quality and smoke pipelines. Upgraded Prisma CLI/client/adapter to 7.10.1 while retaining the existing SQL migration.
 - Phase 5A: identity API with Argon2id, short JWTs, transactional refresh rotation and family revocation, signed CSRF, internal accounts, default-deny roles, append-only audit and integration tests.
 - Phase 5B: scoped customer profiles, authorized advisor assignment history, atomic product publication and immutable catalog versions, pure decimal COP amortization, integration and role-boundary tests.
+- Phase 5C.1: scoped credit application drafts, immutable product pinning, idempotent creation and cancellation, optimistic aggregate version, exact monthly financial inputs, state history and atomic cancellation audit/notification; database grants and integration checks.
 - Repository foundation: MIT license, contribution and security policies, editor settings, issue templates and documentation checks.
 
 ### Status
 - Phase 1 requirements and backlog retained; design and implementation validation remain pending.
-- Local runtime, identity, customers, catalog and credit simulation backend. Credit application flows, frontend business UI, ability-to-pay evaluation, production deployment and runtime business validation remain pending.
+- Local runtime, identity, customers, catalog, simulation and draft application backend. Private document intake, submission, review workflow, frontend business UI, ability-to-pay evaluation and production deployment remain pending.
