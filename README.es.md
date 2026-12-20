@@ -1,6 +1,6 @@
 # CreditFlow
 
-**Estado:** Fase 5A — backend de identidad y entorno ejecutable local. La interfaz sigue mostrando el estado del entorno.
+**Estado:** Fase 5B — identidad, clientes, catálogo versionado y simulador de amortización. La interfaz sigue mostrando el estado del entorno.
 
 Plataforma web de portafolio para gestionar solicitudes de crédito simuladas, desde el registro del cliente hasta una decisión humana y auditada. No pertenece a ningún banco ni realiza operaciones financieras reales.
 
@@ -31,7 +31,7 @@ Consultar [documentación y diagramas editables](docs/architecture/README.md). L
 - Ejecutar `python3 scripts/check_docs.py` desde la raíz para validar enlaces locales, XML de diagramas y trazabilidad.
 - Material original bajo [licencia MIT](LICENSE); las dependencias y materiales de terceros conservan sus respectivas licencias.
 
-Próximo hito: Fase 5B, clientes, asignaciones, productos y simulación. El entorno ejecutable no permite gestionar créditos todavía.
+Próximo hito: Fase 5C, solicitudes, borradores, documentos y envío. El entorno ejecutable no permite gestionar créditos todavía.
 
 ## Fase 3 — persistencia
 
@@ -44,3 +44,7 @@ Próximo hito: Fase 5B, clientes, asignaciones, productos y simulación. El ento
 ## Fase 5A — identidad
 
 [Contratos de API, seguridad, pruebas y alta del administrador](docs/implementation/identity.md). Si ya tienes un .env de Fase 4, actualízalo con `npm run env:init -- --upgrade-auth` antes de reconstruir. Solo cuentas sintéticas.
+
+## Fase 5B — clientes, catálogo y simulador
+
+[Documentación técnica, contratos y cálculo exacto](docs/implementation/customers-catalog-simulation.md). Datos y tasas ficticios; no es una oferta de crédito.

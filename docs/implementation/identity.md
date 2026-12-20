@@ -55,7 +55,7 @@ docker compose run --rm -e BOOTSTRAP_EMAIL -e BOOTSTRAP_PASSWORD migrate npm run
 unset BOOTSTRAP_PASSWORD BOOTSTRAP_EMAIL
 ```
 
-No hay contraseña predeterminada, no introducirla en el comando ni Git. El script falla si ya existe un ADMIN. El propietario de migraciones es la cuenta utilizada por el servicio one-shot. Restricción: no usar los datos reales personales de nadie. Verifica el contrato OpenAPI con un cliente HTTP; para login por proxy usa Origin: http://127.0.0.1:8080, JSON con email/password sintéticos. El frontend aún es la pantalla de estado.
+No hay contraseña predeterminada, no introducirla en el comando ni Git. El script falla si ya existe un ADMIN real de demostración; la Fase 5B excluye únicamente el fixture inactivo exacto del seed de Fase 3. El propietario de migraciones es la cuenta utilizada por el servicio one-shot. Restricción: no usar los datos reales personales de nadie. Verifica el contrato OpenAPI con un cliente HTTP; para login por proxy usa Origin: http://127.0.0.1:8080, JSON con email/password sintéticos. El frontend aún es la pantalla de estado.
 
 En CI se crea contraseña aleatoria efímera, se ejecuta el smoke de identidad contra el proxy y se comprueba auditoría con el propietario. No ejecutar el smoke de identidad contra un entorno con datos que deban conservarse, crea cuentas y sesiones ficticias. Los tests de Jest incluyen criptografía, expiración, límites, DTO, CSRF, cookies y guard; las pruebas reales verifican persistencia y permisos SQL. Consultar resultado del PR, no confundir definición del pipeline con una prueba aprobada.
 

@@ -18,7 +18,7 @@ export function configureApp(app: INestApplication): void {
   const spec = new DocumentBuilder()
     .setTitle('CreditFlow API')
     .setDescription(
-      'Local synthetic-data demonstration. Health and identity endpoints; synthetic accounts only.',
+      'Local synthetic-data demonstration. Health, identity, customer and credit catalog/simulation endpoints; synthetic data only.',
     )
     .addBearerAuth()
     .setVersion('0.0.0')

@@ -24,4 +24,4 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) with a clear En
 
 ## Current development status
 
-Phases 1–2 cover design and Phase 3 persistence. Phase 4 provides an executable local foundation and health/status functionality; business operations remain pending.
+Phases 1–2 cover design and Phase 3 persistence. Phase 4 provides the executable foundation; Phase 5A and 5B implement identity, customer ownership, catalog and simulation. Application workflow remains pending.
