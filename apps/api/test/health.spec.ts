@@ -5,11 +5,13 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { APP_CONFIG } from '../src/config/environment';
 import { configureApp } from '../src/configure-app';
+import { ObjectStorage } from '../src/infrastructure/storage/object-storage.service';
 import { PrismaService } from '../src/infrastructure/persistence/prisma.service';
 
 describe('health HTTP contract', () => {
   let app: INestApplication;
   const query = jest.fn();
+  const storage = { check: jest.fn() };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -23,6 +25,8 @@ describe('health HTTP contract', () => {
         authOrigins: ['http://127.0.0.1:8080'],
         localHttp: true,
       })
+      .overrideProvider(ObjectStorage)
+      .useValue(storage)
       .overrideProvider(PrismaService)
       .useValue({ $queryRaw: query })
       .compile();
@@ -70,5 +74,15 @@ describe('health HTTP contract', () => {
 
   it('requires authentication for application endpoints', async () => {
     await request(app.getHttpServer()).get('/api/v1/applications').expect(401);
+  });
+
+  it('checks storage separately and sanitizes unavailable status', async () => {
+    storage.check.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await request(app.getHttpServer())
+      .get('/api/v1/health/storage')
+      .expect(200, { status: 'ready', storage: 'ready' });
+    await request(app.getHttpServer())
+      .get('/api/v1/health/storage')
+      .expect(503, { status: 'unavailable', storage: 'unavailable' });
   });
 });

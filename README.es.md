@@ -1,6 +1,6 @@
 # CreditFlow
 
-**Estado:** Fase 5C.1 — identidad, clientes, catálogo, simulador y borradores de solicitud autorizados. La interfaz sigue mostrando el estado del entorno.
+**Estado:** Fase 5C.2 — identidad, clientes, catálogo, simulador, solicitudes, documentos privados y envío. La interfaz sigue mostrando el estado del entorno.
 
 Plataforma web de portafolio para gestionar solicitudes de crédito simuladas, desde el registro del cliente hasta una decisión humana y auditada. No pertenece a ningún banco ni realiza operaciones financieras reales.
 
@@ -18,7 +18,7 @@ docker compose up -d --build
 npm run smoke:compose
 ```
 
-Abre http://127.0.0.1:8080/. Consulta la [guía de desarrollo, configuración y solución de problemas](docs/development/README.md). No se incluyen credenciales compartidas ni datos reales. Para detener conservando el volumen usa `docker compose down`.
+Abre http://127.0.0.1:8080/. Consulta la [guía de desarrollo, configuración y solución de problemas](docs/development/README.md). No se incluyen credenciales compartidas ni datos reales. En instalaciones existentes, ejecuta `npm run env:init -- --upgrade-storage` antes de reconstruir. Para detener conservando los volúmenes usa `docker compose down`.
 
 ## Fase 2 — diseño arquitectónico
 Consultar [documentación y diagramas editables](docs/architecture/README.md). La línea base de requisitos se conserva. Esta fase aportó el diseño, no una implementación de negocio.
@@ -31,7 +31,7 @@ Consultar [documentación y diagramas editables](docs/architecture/README.md). L
 - Ejecutar `python3 scripts/check_docs.py` desde la raíz para validar enlaces locales, XML de diagramas y trazabilidad.
 - Material original bajo [licencia MIT](LICENSE); las dependencias y materiales de terceros conservan sus respectivas licencias.
 
-Próximo hito: Fase 5C.2, documentos privados, historial documental y envío. No se realizan operaciones crediticias reales.
+Próximo hito: Fase 5D, asignación para revisión y evaluación financiera. No se realizan operaciones crediticias reales.
 
 ## Fase 3 — persistencia
 
@@ -52,3 +52,7 @@ Próximo hito: Fase 5C.2, documentos privados, historial documental y envío. No
 ## Fase 5C.1 — Borradores de solicitud
 
 [Contratos API, concurrencia, idempotencia, captura financiera y trazabilidad](docs/implementation/application-drafts.md).
+
+## Fase 5C.2 — Documentos y envío
+
+[Contratos, almacenamiento privado compatible S3, versiones, integridad y envío](docs/implementation/documents-submission.md).

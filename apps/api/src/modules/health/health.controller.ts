@@ -17,6 +17,14 @@ export class HealthController {
     return this.health.live();
   }
 
+  @Get('storage')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ description: 'Private object bucket reachable with configured identity' })
+  @ApiServiceUnavailableResponse({ description: 'Storage unavailable' })
+  storageReady() {
+    return this.health.storageReady();
+  }
+
   @Get('ready')
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: ReadinessDto })

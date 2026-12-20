@@ -1,10 +1,19 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service';
+import { ObjectStorage } from '../../infrastructure/storage/object-storage.service';
 import type { LivenessDto, ReadinessDto } from './health.dto';
 
 @Injectable()
 export class HealthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: ObjectStorage,
+  ) {}
+
+  async storageReady(): Promise<{ status: 'ready'; storage: 'ready' }> {
+    if (await this.storage.check()) return { status: 'ready', storage: 'ready' };
+    throw new ServiceUnavailableException({ status: 'unavailable', storage: 'unavailable' });
+  }
 
   live(): LivenessDto {
     return { status: 'ok', service: 'creditflow-api' };

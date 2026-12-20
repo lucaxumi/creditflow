@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "rootDir": "src",
-    "types": ["node"],
+    "types": ["node", "multer"],
     "sourceMap": false
   },
   "include": ["src/**/*.ts"],

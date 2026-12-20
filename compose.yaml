@@ -29,6 +29,36 @@ services:
       db:
         condition: service_healthy
     restart: "no"
+  storage:
+    # MinIO CE is archived; the S3 adapter works with maintained compatible servers.
+    image: rustfs/rustfs:1.0.4
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ADMIN_KEY:?Run npm run env:init -- --upgrade-storage}
+      RUSTFS_SECRET_KEY: ${S3_ADMIN_SECRET:?Run npm run env:init -- --upgrade-storage}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    volumes:
+      - object_data:/data
+    networks: [object_private]
+    restart: unless-stopped
+  storage-init:
+    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    entrypoint: ["/bin/sh", "/bootstrap/init-storage.sh"]
+    environment:
+      S3_ADMIN_KEY: ${S3_ADMIN_KEY:?Run npm run env:init -- --upgrade-storage}
+      S3_ADMIN_SECRET: ${S3_ADMIN_SECRET:?Run npm run env:init -- --upgrade-storage}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Run npm run env:init -- --upgrade-storage}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Run npm run env:init -- --upgrade-storage}
+    volumes:
+      - ./infrastructure/docker/init-storage.sh:/bootstrap/init-storage.sh:ro
+      - ./infrastructure/docker/document-policy.json:/bootstrap/document-policy.json:ro
+    networks: [object_private]
+    depends_on:
+      storage:
+        condition: service_started
+    restart: "no"
   api:
     build:
       context: .
@@ -39,11 +69,17 @@ services:
       NODE_ENV: production
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Run npm run env:init -- --upgrade-auth}
       AUTH_LOCAL_HTTP: "1"
+      S3_ENDPOINT: http://storage:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Run npm run env:init -- --upgrade-storage}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Run npm run env:init -- --upgrade-storage}
       AUTH_ALLOWED_ORIGINS: "http://127.0.0.1:${WEB_PORT:-8080},http://localhost:${WEB_PORT:-8080}"
       DATABASE_URL: "postgresql://creditflow_runtime:${POSTGRES_RUNTIME_PASSWORD}@db:5432/creditflow?schema=public&connect_timeout=3&pool_timeout=3"
     ports:
       - "127.0.0.1:${PORT:-3000}:3000"
+    networks: [default, object_private]
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
     healthcheck:
@@ -69,3 +105,7 @@ services:
     restart: unless-stopped
 volumes:
   postgres_data:
+  object_data:
+networks:
+  object_private:
+    internal: true

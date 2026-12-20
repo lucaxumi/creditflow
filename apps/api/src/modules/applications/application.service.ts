@@ -25,10 +25,17 @@ import type {
   CreateApplicationDto,
   EditTermsDto,
   HistoryPageDto,
+  SubmitApplicationDto,
 } from './application.dto';
 
-const WRITERS = ['CLIENT', 'ADVISOR'] as const;
-const unavailable = () => new NotFoundException('Application or customer unavailable');
+import {
+  WRITERS,
+  customerScope,
+  lockApplication,
+  lockCustomer,
+  requireEditable,
+  bumpApplication,
+} from './application-access';
 const receipt = (a: Applications): ApplicationReceiptDto => ({
   id: a.id,
   status: a.status,
@@ -39,13 +46,6 @@ const digest = (...parts: (string | number | boolean)[]) =>
 const revisionKey = (a: Applications) => ({
   application_id_revision_no: { application_id: a.id, revision_no: a.current_revision_no },
 });
-
-function customerScope(actor: Principal): Prisma.CustomersWhereInput {
-  if (actor.role === 'CLIENT') return { user_id: actor.id };
-  if (actor.role === 'ADVISOR')
-    return { via_advisor_assignments_1: { some: { advisor_id: actor.id, ended_at: null } } };
-  return { id: { in: [] } };
-}
 
 const detailInclude = {
   rel_2_product_versions: {
@@ -100,7 +100,7 @@ export class ApplicationService {
     try {
       return await this.db.$transaction(async (tx) => {
         await requireActor(tx, actor, WRITERS);
-        await this.lockCustomer(tx, actor, dto.customerId);
+        await lockCustomer(tx, actor, dto.customerId);
         const hash = digest(dto.productVersionId, dto.amount, dto.termMonths);
         const replay = await this.replay(tx, actor, 'CREATE', dto.customerId, dto.requestKey, hash);
         if (replay) return replay;
@@ -165,7 +165,7 @@ export class ApplicationService {
 
   async detail(actor: Principal, id: string): Promise<ApplicationDto> {
     return this.db.$transaction(async (tx) => {
-      const a = await this.lockApplication(tx, actor, id);
+      const a = await lockApplication(tx, actor, id);
       return this.readDetail(tx, a.id);
     });
   }
@@ -174,7 +174,7 @@ export class ApplicationService {
     if (after !== undefined && Number(after) > 2147483647)
       throw new UnprocessableEntityException('Invalid history cursor');
     return this.db.$transaction(async (tx) => {
-      const a = await this.lockApplication(tx, actor, id);
+      const a = await lockApplication(tx, actor, id);
       const rows = await tx.stateHistory.findMany({
         where: {
           application_id: a.id,
@@ -204,8 +204,8 @@ export class ApplicationService {
   ): Promise<ApplicationDto> {
     try {
       return await this.db.$transaction(async (tx) => {
-        const a = await this.lockApplication(tx, actor, id);
-        this.requireEditable(a, dto.version);
+        const a = await lockApplication(tx, actor, id);
+        requireEditable(a, dto.version);
         const p = await tx.productVersions.findUniqueOrThrow({
           where: { id: a.product_version_id },
         });
@@ -214,7 +214,7 @@ export class ApplicationService {
           where: revisionKey(a),
           data: { amount: dto.amount, term_months: dto.termMonths },
         });
-        await this.bump(tx, a);
+        await bumpApplication(tx, a);
         await this.audit(tx, actor, a, 'APPLICATION_TERMS_UPDATED', correlation);
         return this.readDetail(tx, a.id);
       });
@@ -231,8 +231,8 @@ export class ApplicationService {
   ): Promise<ApplicationDto> {
     try {
       return await this.db.$transaction(async (tx) => {
-        const a = await this.lockApplication(tx, actor, id);
-        this.requireEditable(a, dto.version);
+        const a = await lockApplication(tx, actor, id);
+        requireEditable(a, dto.version);
         const data = {
           monthly_income: dto.monthlyIncome,
           essential_expenses: dto.essentialExpenses,
@@ -245,9 +245,89 @@ export class ApplicationService {
           create: { application_id: a.id, revision_no: a.current_revision_no, ...data },
           update: data,
         });
-        await this.bump(tx, a);
+        await bumpApplication(tx, a);
         await this.audit(tx, actor, a, 'APPLICATION_FINANCE_CAPTURED', correlation);
         return this.readDetail(tx, a.id);
+      });
+    } catch (error) {
+      return translateConflict(error);
+    }
+  }
+
+  async submit(
+    actor: Principal,
+    id: string,
+    dto: SubmitApplicationDto,
+    correlation: string,
+  ): Promise<ApplicationReceiptDto> {
+    try {
+      return await this.db.$transaction(async (tx) => {
+        const a = await lockApplication(tx, actor, id);
+        const hash = digest(dto.version);
+        // A retry can arrive after the state or revision advanced.
+        for (const command of ['SEND', 'RESEND'] as const) {
+          const replay = await this.replay(tx, actor, command, a.id, dto.requestKey, hash);
+          if (replay) return replay;
+        }
+        requireEditable(a, dto.version);
+        const command = a.status === 'CORRECCION' ? 'RESEND' : 'SEND';
+        const revision = await tx.applicationRevisions.findUniqueOrThrow({
+          where: revisionKey(a),
+          include: { via_financial_snapshots_2: true },
+        });
+        if (!revision.via_financial_snapshots_2)
+          throw new UnprocessableEntityException('Monthly financial capture is required');
+        const missing = await tx.documentRequirements.findMany({
+          where: {
+            product_version_id: a.product_version_id,
+            required: true,
+            via_documents_2: {
+              none: {
+                application_id: a.id,
+                via_revision_documents_2: {
+                  some: { application_id: a.id, revision_no: a.current_revision_no },
+                },
+              },
+            },
+          },
+          select: { code: true },
+          orderBy: { code: 'asc' },
+        });
+        if (missing.length)
+          throw new UnprocessableEntityException({
+            message: 'Required documents missing',
+            missingRequirements: missing.map((q) => q.code),
+          });
+        // Use database wall clock, not transaction-start time, for frozen revision.
+        await tx.$executeRaw`UPDATE public.application_revisions SET submitted_at=GREATEST(clock_timestamp(), created_at) WHERE application_id=${a.id}::uuid AND revision_no=${a.current_revision_no}`;
+        const next = await tx.applications.update({
+          where: { id: a.id, version: a.version },
+          data: { status: 'ENVIADA', version: { increment: 1 }, updated_at: new Date() },
+        });
+        const eventId = await this.transitionEvidence(
+          tx,
+          actor,
+          next,
+          command,
+          a.status,
+          correlation,
+        );
+        const customer = await tx.customers.findUniqueOrThrow({
+          where: { id: a.customer_id },
+          select: { user_id: true },
+        });
+        const recipients = [
+          ...new Set([actor.id, ...(customer.user_id ? [customer.user_id] : [])]),
+        ];
+        await tx.notifications.createMany({
+          data: recipients.map((recipient_id) => ({
+            audit_event_id: eventId,
+            recipient_id,
+            kind: 'APPLICATION_SUBMITTED',
+          })),
+        });
+        await this.storeReceipt(tx, actor, next, command, a.id, dto.requestKey, hash);
+        return receipt(next);
       });
     } catch (error) {
       return translateConflict(error);
@@ -265,13 +345,12 @@ export class ApplicationService {
       throw new UnprocessableEntityException('Explicit confirmation required');
     try {
       return await this.db.$transaction(async (tx) => {
-        const a = await this.lockApplication(tx, actor, id);
+        const a = await lockApplication(tx, actor, id);
         const hash = digest(dto.version, dto.confirmed);
         const replay = await this.replay(tx, actor, 'CANCEL', a.id, dto.requestKey, hash);
         if (replay) return replay;
         if (a.version !== dto.version) throw new ConflictException('Stale application version');
-        // Phase 5C.1 does not expose submission or review. Cancellation in
-        // EN_REVISION requires closing the active assignment in a later phase.
+        // Cancellation in EN_REVISION requires closing the active assignment in the next phase.
         if (!['BORRADOR', 'ENVIADA', 'CORRECCION'].includes(a.status))
           throw new ConflictException('Cancellation unavailable in this state');
         const next = await tx.applications.update({
@@ -299,37 +378,6 @@ export class ApplicationService {
     }
   }
 
-  // Shared lock discipline for future document and review use cases:
-  // actor -> customer -> application. Authorization rechecked after the customer lock.
-  private async lockCustomer(tx: Tx, actor: Principal, id: string) {
-    const where = { AND: [{ id }, customerScope(actor)] };
-    if (!(await tx.customers.findFirst({ where, select: { id: true } }))) throw unavailable();
-    await tx.$queryRaw`SELECT id FROM public.customers WHERE id = ${id}::uuid FOR UPDATE`;
-    if (!(await tx.customers.findFirst({ where, select: { id: true } }))) throw unavailable();
-  }
-
-  private async lockApplication(tx: Tx, actor: Principal, id: string) {
-    await requireActor(tx, actor, WRITERS);
-    const target = await tx.applications.findFirst({
-      where: { id, rel_1_customers: customerScope(actor) },
-      select: { customer_id: true },
-    });
-    if (!target) throw unavailable();
-    await this.lockCustomer(tx, actor, target.customer_id);
-    await tx.$queryRaw`SELECT id FROM public.applications WHERE id = ${id}::uuid FOR UPDATE`;
-    const a = await tx.applications.findFirst({
-      where: { id, rel_1_customers: customerScope(actor) },
-    });
-    if (!a) throw unavailable();
-    return a;
-  }
-
-  private requireEditable(a: Applications, expected: number) {
-    if (a.version !== expected) throw new ConflictException('Stale application version');
-    if (a.status !== 'BORRADOR' && a.status !== 'CORRECCION')
-      throw new ConflictException('Application is not editable');
-  }
-
   private requireTerms(
     p: {
       min_amount: Prisma.Decimal;
@@ -347,13 +395,6 @@ export class ApplicationService {
       dto.termMonths > p.max_term_months
     )
       throw new UnprocessableEntityException('Amount or term outside product bounds');
-  }
-
-  private async bump(tx: Tx, a: Applications) {
-    await tx.applications.update({
-      where: { id: a.id, version: a.version },
-      data: { version: { increment: 1 }, updated_at: new Date() },
-    });
   }
 
   private async readDetail(tx: Tx, id: string) {
@@ -402,7 +443,14 @@ export class ApplicationService {
       tx,
       actor,
       a,
-      command === 'CREATE' ? 'APPLICATION_CREATED' : 'APPLICATION_CANCELLED',
+      (
+        {
+          CREATE: 'APPLICATION_CREATED',
+          CANCEL: 'APPLICATION_CANCELLED',
+          SEND: 'APPLICATION_SUBMITTED',
+          RESEND: 'APPLICATION_RESUBMITTED',
+        } as Partial<Record<WorkflowCommand, string>>
+      )[command] ?? 'APPLICATION_TRANSITION',
       correlation,
       previous,
       a.status,

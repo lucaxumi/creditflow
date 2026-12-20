@@ -5,6 +5,7 @@ import { CustomerModule } from './modules/customers/customer.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { HealthModule } from './modules/health/health.module';
 import { ApplicationModule } from './modules/applications/application.module';
+import { DocumentModule } from './modules/documents/document.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { ApplicationModule } from './modules/applications/application.module';
     CustomerModule,
     CatalogModule,
     ApplicationModule,
+    DocumentModule,
   ],
 })
 export class AppModule {}

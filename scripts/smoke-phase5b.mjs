@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 // Disposable Compose fixture only. Do not run against data you need to preserve.
 const base = process.env.SMOKE_URL ?? 'http://127.0.0.1:8080';
@@ -280,4 +280,145 @@ await call('/applications', 404, advisor2, 'POST', {
 });
 console.log(
   'PASS: scoped credit drafts, idempotent creation/cancellation, version pinning, exact input capture, stale-write race, history and terminal-state isolation.',
+);
+
+// Phase 5C.2: reuse the advisor-created draft. All bytes are synthetic.
+const docPath = '/applications/' + advisorDraft.id;
+const checklist = await call(docPath + '/documents', 200, first);
+assert.equal(checklist.items.length, 1);
+assert.equal(checklist.items[0].current, null);
+const reqId = checklist.items[0].requirementId;
+const uploadPath = docPath + '/requirements/' + reqId + '/document';
+await call(docPath + '/submit', 422, first, 'POST', { version: 0, requestKey: randomUUID() });
+await call(docPath + '/finance', 200, advisor2, 'PUT', {
+  version: 0,
+  monthlyIncome: '2000000',
+  essentialExpenses: '1000000',
+  existingInstallments: '300000',
+});
+const missing = await call(docPath + '/submit', 422, first, 'POST', {
+  version: 1,
+  requestKey: randomUUID(),
+});
+assert.deepEqual(missing.missingRequirements, ['DEMO-PROOF']);
+async function upload(url, version, access, bytes, mime, expected) {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([bytes], { type: mime }),
+    'fixture.' + (mime === 'image/png' ? 'png' : 'pdf'),
+  );
+  const response = await fetch(base + '/api/v1' + url + '?version=' + version, {
+    method: 'POST',
+    headers: { Origin: origin, Authorization: 'Bearer ' + access },
+    body: form,
+    signal: AbortSignal.timeout(20000),
+  });
+  assert.equal(response.status, expected, 'Document upload HTTP status');
+  return response.json();
+}
+// Construct a structurally valid tiny PDF, with actual xref offsets.
+function fixturePdf(label) {
+  let text = '%PDF-1.4\n';
+  const content = 'BT /F1 12 Tf 20 50 Td (' + label + ') Tj ET';
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream',
+  ];
+  const offsets = [];
+  for (const [i, obj] of objs.entries()) {
+    offsets.push(text.length);
+    text += i + 1 + ' 0 obj\n' + obj + '\nendobj\n';
+  }
+  const xref = text.length;
+  text +=
+    'xref\n0 6\n0000000000 65535 f \n' +
+    offsets.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') +
+    'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' +
+    xref +
+    '\n%%EOF\n';
+  return Buffer.from(text);
+}
+const pdfOne = fixturePdf('Demonstration version one'),
+  pdfTwo = fixturePdf('Demonstration version two');
+await upload(uploadPath, 1, second, pdfOne, 'application/pdf', 404);
+await upload(
+  docPath + '/requirements/' + randomUUID() + '/document',
+  1,
+  first,
+  pdfOne,
+  'application/pdf',
+  404,
+);
+await upload(uploadPath, 1, first, Buffer.from('<html>not a PDF</html>'), 'application/pdf', 415);
+await upload(uploadPath, 1, first, pdfOne, 'image/png', 415);
+const oneDoc = await upload(uploadPath, 1, advisor2, pdfOne, 'application/pdf', 201);
+assert.equal(oneDoc.applicationVersion, 2);
+assert.equal(oneDoc.document.versionNo, 1);
+assert.equal(oneDoc.document.sha256, createHash('sha256').update(pdfOne).digest('hex'));
+assert.ok(!Object.hasOwn(oneDoc.document, 'objectKey'));
+await upload(uploadPath, 1, first, pdfTwo, 'application/pdf', 409);
+const twoDoc = await upload(uploadPath, 2, first, pdfTwo, 'application/pdf', 201);
+assert.equal(twoDoc.applicationVersion, 3);
+assert.equal(twoDoc.document.versionNo, 2);
+assert.equal(twoDoc.document.documentId, oneDoc.document.documentId);
+const versionPath = docPath + '/documents/' + oneDoc.document.documentId + '/versions';
+const docHistory = await call(versionPath, 200, advisor2);
+assert.deepEqual(
+  docHistory.items.map((v) => v.versionNo),
+  [1, 2],
+);
+assert.deepEqual(
+  (await call(versionPath + '?after=1', 200, first)).items.map((v) => v.versionNo),
+  [2],
+);
+assert.equal((await call(docPath + '/documents', 200, first)).items[0].current.versionNo, 2);
+await call(versionPath, 404, second);
+await call(docPath + '/documents', 404, second);
+await call(docPath + '/documents', 403, admin);
+async function download(access, n, expected, bytes) {
+  const r = await fetch(base + '/api/v1' + versionPath + '/' + n + '/content', {
+    headers: { Origin: origin, Authorization: 'Bearer ' + access },
+    signal: AbortSignal.timeout(20000),
+  });
+  assert.equal(r.status, expected);
+  if (expected === 200) {
+    assert.match(r.headers.get('content-disposition'), /^attachment;/);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    assert.equal(r.headers.get('content-type'), 'application/octet-stream');
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()), bytes);
+  } else await r.text();
+}
+await download(second, 1, 404);
+await download(first, 1, 200, pdfOne);
+await download(advisor2, 2, 200, pdfTwo);
+const sendBody = { version: 3, requestKey: randomUUID() };
+const submitted = await Promise.all([
+  call(docPath + '/submit', 200, advisor2, 'POST', sendBody),
+  call(docPath + '/submit', 200, advisor2, 'POST', sendBody),
+]);
+assert.deepEqual(submitted[0], submitted[1]);
+assert.equal(submitted[0].status, 'ENVIADA');
+assert.equal(submitted[0].version, 4);
+await call(docPath + '/submit', 409, advisor2, 'POST', { ...sendBody, requestKey: randomUUID() });
+await call(docPath + '/submit', 409, advisor2, 'POST', { ...sendBody, version: 4 });
+await call(docPath + '/terms', 409, first, 'PATCH', {
+  version: 4,
+  amount: '1100000',
+  termMonths: 12,
+});
+await upload(uploadPath, 4, first, pdfOne, 'application/pdf', 409);
+const frozen = await call(docPath, 200, first);
+assert.ok(frozen.submittedAt);
+assert.equal(frozen.status, 'ENVIADA');
+assert.deepEqual(
+  (await call(docPath + '/history', 200, first)).items.map((h) => h.command),
+  ['CREATE', 'SEND'],
+);
+await download(first, 2, 200, pdfTwo);
+console.log(
+  'PASS: private multipart documents, matching MIME, exact digest, immutable versions, denied cross-customer access, complete/idempotent submission, frozen revision and audited downloads.',
 );

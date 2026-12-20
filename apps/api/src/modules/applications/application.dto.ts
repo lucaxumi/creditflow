@@ -68,6 +68,10 @@ export class CaptureFinanceDto extends VersionDto {
   existingInstallments!: string;
 }
 
+export class SubmitApplicationDto extends VersionDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() requestKey!: string;
+}
+
 export class CancelApplicationDto extends VersionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() requestKey!: string;
   @ApiProperty({ enum: [true] }) @Equals(true) confirmed!: true;
