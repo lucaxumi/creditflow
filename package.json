@@ -22,7 +22,8 @@
     "format": "prettier --write \"apps/{api,web}/{src,test}/**/*.{ts,tsx,css}\" \"apps/{api,web}/*.{json,ts,cjs}\" \"scripts/*.mjs\" \"eslint.config.mjs\" \"package.json\"",
     "format:check": "prettier --check \"apps/{api,web}/{src,test}/**/*.{ts,tsx,css}\" \"apps/{api,web}/*.{json,ts,cjs}\" \"scripts/*.mjs\" \"eslint.config.mjs\" \"package.json\"",
     "smoke:compose": "node scripts/smoke-compose.mjs",
-    "smoke:identity": "node scripts/smoke-identity.mjs"
+    "smoke:identity": "node scripts/smoke-identity.mjs",
+    "smoke:phase5b": "node scripts/smoke-phase5b.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

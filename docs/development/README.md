@@ -103,3 +103,5 @@ Ver [ADR de actualización del ORM](adr-013-orm-upgrade.md). El diseño SQL apro
 Se deshabilitan scripts automáticos de instalación de terceros en `.npmrc`; las tareas necesarias se ejecutan explícitamente (generación y validación de Prisma). Esto evita ejecutar telemetría y otros scripts de dependencias durante `npm ci`. La auditoría de dependencias se ejecuta separadamente. Se fija una versión corregida de Effect en la dependencia transitiva de `@prisma/config` mediante un override temporal, sujeto a revisión cuando Prisma actualice su dependencia.
 
 Para instalaciones previas de Fase 4, ejecutar `npm run env:init -- --upgrade-auth` antes de reconstruir. La Fase 5A otorga permisos mínimos a users/auth_sessions y solo INSERT a audit_events; los datos de solicitudes permanecen inaccesibles.
+
+La Fase 5B añade [clientes, catálogo y simulación](../implementation/customers-catalog-simulation.md), con permisos limitados y sin acceso a solicitudes ni documentos. La pantalla web sigue mostrando disponibilidad; API de negocio accesible con Bearer válido.

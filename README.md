@@ -1,6 +1,6 @@
 # CreditFlow
 
-> **Status:** Phase 5A — identity backend and executable local runtime. Credit workflows are not implemented.
+> **Status:** Phase 5B — identity, customer profiles, versioned credit catalog and amortization simulator. Credit application workflow is not implemented.
 
 CreditFlow is a portfolio project for the simulated management of credit applications, including document review, financial calculations, human decisions and auditability. It is not affiliated with a bank and is not intended for real lending.
 
@@ -32,7 +32,7 @@ docker compose up -d --build
 npm run smoke:compose
 ```
 
-Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity API is available, but the frontend login and credit workflow are not implemented yet. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database data.
+Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity, customer and credit simulator APIs are available, but frontend login and credit workflow are not implemented yet. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database data.
 
 ## License
 Original project material is licensed under the [MIT License](LICENSE). Third-party materials and dependencies remain subject to their respective terms.
@@ -49,7 +49,7 @@ See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, depl
 
 ## Next milestone
 
-Phase 5B: customer profiles, authorized assignments, credit products and simulation.
+Phase 5C: credit applications, drafts, authorized document intake and submission.
 
 ## Phase 3 — database design
 
@@ -62,3 +62,7 @@ Phase 5B: customer profiles, authorized assignments, credit products and simulat
 ## Phase 5A — identity
 
 [Identity API, security decisions, testing and administrator bootstrap](docs/implementation/identity.md). For an existing Phase 4 .env run `npm run env:init -- --upgrade-auth` before rebuilding. Demo accounts only.
+
+## Phase 5B — customer and catalog modules
+
+[Customer ownership, advisor assignments, credit catalog and decimal amortization](docs/implementation/customers-catalog-simulation.md). Synthetic parameters only, not a lending offer.

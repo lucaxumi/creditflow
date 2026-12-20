@@ -24,7 +24,19 @@ async function run() {
     await db.$transaction(async (tx) => {
       // Serializes bootstrap against another attempt and any concurrent user insertion.
       await tx.$executeRaw`LOCK TABLE public.users IN SHARE ROW EXCLUSIVE MODE`;
-      if (await tx.users.count({ where: { role: 'ADMIN' } }))
+      if (
+        await tx.users.count({
+          where: {
+            role: 'ADMIN',
+            NOT: {
+              id: '10000000-0000-4000-8000-000000000001',
+              email: 'catalog-admin@creditflow.invalid',
+              is_active: false,
+              password_hash: 'DISABLED_SYNTHETIC_FIXTURE',
+            },
+          },
+        })
+      )
         throw new Error('Administrator already exists');
       const user = await tx.users.create({
         data: { email, password_hash: encoded, role: 'ADMIN' },
