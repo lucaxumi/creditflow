@@ -145,3 +145,10 @@ export class HistoryPageDto {
   @ApiProperty({ type: [HistoryItemDto] }) items!: HistoryItemDto[];
   @ApiProperty({ type: Number, nullable: true }) nextAfterVersion!: number | null;
 }
+
+export class FinalDecisionPublicDto extends ApplicationReceiptDto {
+  @ApiProperty() revisionNo!: number;
+  @ApiProperty({ enum: ['APPROVE', 'REJECT'] }) outcome!: 'APPROVE' | 'REJECT';
+  @ApiProperty() reason!: string;
+  @ApiProperty() confirmedAt!: Date;
+}

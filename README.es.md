@@ -1,6 +1,6 @@
 # CreditFlow
 
-**Estado:** Fase 5D — identidad, catálogo, solicitudes, documentos privados, asignación, evaluación descriptiva, corrección y recomendación humana. La interfaz sigue mostrando el estado del entorno.
+**Estado:** Fase 5E — identidad, catálogo, solicitudes, documentos privados, revisión, evaluación descriptiva, recomendación y decisión final humana independiente. La interfaz sigue mostrando el estado del entorno.
 
 Plataforma web de portafolio para gestionar solicitudes de crédito simuladas, desde el registro del cliente hasta una decisión humana y auditada. No pertenece a ningún banco ni realiza operaciones financieras reales.
 
@@ -31,7 +31,7 @@ Consultar [documentación y diagramas editables](docs/architecture/README.md). L
 - Ejecutar `python3 scripts/check_docs.py` desde la raíz para validar enlaces locales, XML de diagramas y trazabilidad.
 - Material original bajo [licencia MIT](LICENSE); las dependencias y materiales de terceros conservan sus respectivas licencias.
 
-Próximo hito: Fase 5E, decisión humana final, separación de funciones y auditoría. No se realizan operaciones crediticias reales.
+Próximo hito: Fase 5F, bandeja interna de notificaciones y consultas de auditoría/reportes. No se realizan operaciones crediticias reales.
 
 ## Fase 3 — persistencia
 
@@ -60,3 +60,7 @@ Próximo hito: Fase 5E, decisión humana final, separación de funciones y audit
 ## Fase 5D — Revisión y evaluación descriptiva
 
 [Asignación, validación documental, corrección, indicadores financieros y recomendación](docs/implementation/review-evaluation.md). No hay decisión crediticia automática.
+
+## Fase 5E — Decisión humana independiente
+
+[Contrato, separación de funciones, trazabilidad y pruebas](docs/implementation/final-decision.md). No se aprueban créditos reales.

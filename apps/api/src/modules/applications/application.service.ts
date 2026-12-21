@@ -26,6 +26,7 @@ import type {
   CreateApplicationDto,
   EditTermsDto,
   HistoryPageDto,
+  FinalDecisionPublicDto,
   SubmitApplicationDto,
 } from './application.dto';
 
@@ -168,6 +169,23 @@ export class ApplicationService {
     return this.db.$transaction(async (tx) => {
       const a = await lockApplication(tx, actor, id);
       return this.readDetail(tx, a.id);
+    });
+  }
+
+  async decision(actor: Principal, id: string): Promise<FinalDecisionPublicDto> {
+    return this.db.$transaction(async (tx) => {
+      const a = await lockApplication(tx, actor, id);
+      if (!['APROBADA', 'RECHAZADA'].includes(a.status))
+        throw new NotFoundException('Final decision unavailable');
+      const d = await tx.decisions.findUnique({ where: { application_id: a.id } });
+      if (!d) throw new NotFoundException('Final decision unavailable');
+      return {
+        ...receipt(a),
+        revisionNo: d.revision_no,
+        outcome: d.outcome,
+        reason: d.reason,
+        confirmedAt: d.confirmed_at,
+      };
     });
   }
 

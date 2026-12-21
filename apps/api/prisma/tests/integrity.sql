@@ -135,6 +135,17 @@ INSERT INTO audit_events(id,actor_id,application_id,correlation_id,action,entity
  ('b0000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000006','70000000-0000-4000-8000-000000000001',gen_random_uuid(),'APPROVE','Application','70000000-0000-4000-8000-000000000001','LISTA_DECISION','APROBADA');
 SELECT pg_temp.expect_error('previous analyst cannot decide even after role change', $$INSERT INTO decisions(application_id,revision_no,evaluation_id,supervisor_id,outcome,reason,confirmed_at,audit_event_id)
 VALUES ('70000000-0000-4000-8000-000000000001',2,'a0000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','APPROVE','Demo',now(),'b0000000-0000-4000-8000-000000000001')$$,'23514');
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO decisions(application_id,revision_no,evaluation_id,supervisor_id,outcome,reason,confirmed_at,audit_event_id)
+VALUES ('70000000-0000-4000-8000-000000000001',2,'a0000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000006','APPROVE','Demo human decision',now(),'b0000000-0000-4000-8000-000000000001');
+    SET CONSTRAINTS decision_bundle_guard IMMEDIATE;
+    RAISE EXCEPTION 'Orphan decision was accepted';
+  EXCEPTION WHEN check_violation THEN
+    IF SQLERRM NOT LIKE 'Decision must commit with matching terminal%' THEN RAISE; END IF;
+  END;
+END $$;
 INSERT INTO decisions(application_id,revision_no,evaluation_id,supervisor_id,outcome,reason,confirmed_at,audit_event_id)
 VALUES ('70000000-0000-4000-8000-000000000001',2,'a0000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000006','APPROVE','Demo human decision',now(),'b0000000-0000-4000-8000-000000000001');
 SELECT pg_temp.expect_error('duplicate decision', $$INSERT INTO decisions(application_id,revision_no,evaluation_id,supervisor_id,outcome,reason,confirmed_at,audit_event_id)

@@ -17,6 +17,10 @@ async function call(path, expected, access, method = 'GET', data) {
     body: data === undefined ? undefined : JSON.stringify(data),
     signal: AbortSignal.timeout(20000),
   });
+  if (Array.isArray(expected)) {
+    assert.ok(expected.includes(r.status), method + ' ' + path + ': ' + r.status);
+    return { status: r.status, body: await r.json() };
+  }
   assert.equal(r.status, expected, method + ' ' + path);
   return r.json();
 }
@@ -36,7 +40,7 @@ const customer = await call('/customers/me', 201, client, 'POST', {
 async function staff(label, role) {
   const cred = credentials(label);
   const account = await call('/admin/accounts', 201, admin, 'POST', { ...cred, role });
-  return { id: account.id, access: await login(cred) };
+  return { id: account.id, access: await login(cred), cred };
 }
 const supervisor = await staff('review-supervisor', 'SUPERVISOR');
 const first = await staff('review-analyst-first', 'ANALYST');
@@ -285,3 +289,133 @@ await call(cancel.reviewPath, 404, second.access);
 console.log(
   'PASS: assignment, reassignment, scoped documents, pending/observed/valid evidence, correction and resend, descriptive financial indicators, human recommendation, idempotency and review cancellation.',
 );
+
+if (process.argv.includes('--decision')) {
+  const approve = {
+    version: 13,
+    evaluationId: result.recommendation.id,
+    outcome: 'APPROVE',
+    reason: 'Synthetic independent supervisor approval',
+    confirmed: true,
+    requestKey: randomUUID(),
+  };
+  const path = reviewPath + '/decision';
+  await call(path, 404, supervisor.access);
+  await call(appPath + '/decision', 404, client);
+  await call(path, 401, undefined, 'POST', approve);
+  for (const access of [first.access, client, admin]) {
+    await call(path, 403, access, 'POST', approve);
+  }
+  for (const patch of [
+    { confirmed: false },
+    { confirmed: 'true' },
+    { confirmed: undefined },
+    { reason: '   ' },
+    { outcome: 'APROBADA' },
+    { evaluationId: 'bad' },
+    { supervisorId: supervisor.id },
+  ]) {
+    await call(path, 400, supervisor.access, 'POST', { ...approve, ...patch });
+  }
+  await call(path, 409, supervisor.access, 'POST', { ...approve, evaluationId: randomUUID() });
+  await call(path, 409, supervisor.access, 'POST', { ...approve, version: 12 });
+  // Historical separation survives a role change.
+  await call('/admin/accounts/' + second.id, 200, admin, 'PATCH', { role: 'SUPERVISOR' });
+  second.access = await login(second.cred);
+  await call(path, 403, second.access, 'POST', approve);
+  const [x, y] = await Promise.all([
+    call(path, 200, supervisor.access, 'POST', approve),
+    call(path, 200, supervisor.access, 'POST', approve),
+  ]);
+  assert.deepEqual(x, y);
+  assert.deepEqual(x, { id: a.id, status: 'APROBADA', version: 14 });
+  await call(path, 409, supervisor.access, 'POST', { ...approve, outcome: 'REJECT' });
+  await call(path, 409, supervisor.access, 'POST', { ...approve, reason: 'Other reason' });
+  await call(path, 409, supervisor.access, 'POST', {
+    ...approve,
+    version: 14,
+    requestKey: randomUUID(),
+  });
+  const publicResult = await call(appPath + '/decision', 200, client);
+  assert.equal(publicResult.outcome, 'APPROVE');
+  assert.equal(publicResult.reason, approve.reason);
+  assert.equal(publicResult.revisionNo, 2);
+  assert.ok(publicResult.confirmedAt);
+  assert.deepEqual(
+    Object.keys(publicResult).sort(),
+    ['confirmedAt', 'id', 'outcome', 'reason', 'revisionNo', 'status', 'version'].sort(),
+  );
+  const internal = await call(path, 200, supervisor.access);
+  assert.equal(internal.supervisorId, supervisor.id);
+  assert.equal(internal.evaluationId, approve.evaluationId);
+  await call(path, 403, client);
+  await call(reviewPath, 404, first.access);
+  await download(first.access, 2, 404);
+  await call(appPath + '/cancel', 409, client, 'POST', {
+    version: 14,
+    confirmed: true,
+    requestKey: randomUUID(),
+  });
+  assert.equal((await call(appPath + '/history', 200, client)).items.at(-1).command, 'APPROVE');
+
+  const reject = await draft();
+  const rejectPath = reject.reviewPath + '/decision';
+  await call(rejectPath, 409, supervisor.access, 'POST', {
+    ...approve,
+    version: 3,
+    requestKey: randomUUID(),
+  });
+  await call(reject.reviewPath + '/assign', 200, supervisor.access, 'POST', {
+    version: 3,
+    analystId: first.id,
+    requestKey: randomUUID(),
+  });
+  await call(
+    reject.reviewPath + '/documents/' + reject.doc.documentId + '/validate',
+    200,
+    first.access,
+    'POST',
+    {
+      version: 4,
+      documentVersionNo: 1,
+      status: 'VALID',
+    },
+  );
+  await call(reject.reviewPath + '/recommend', 200, first.access, 'POST', {
+    version: 5,
+    recommendation: 'APPROVE',
+    reason: 'Synthetic recommendation',
+    requestKey: randomUUID(),
+  });
+  const proposed = await call(reject.reviewPath, 200, supervisor.access);
+  const rejectCommand = {
+    version: 6,
+    evaluationId: proposed.recommendation.id,
+    outcome: 'REJECT',
+    reason: 'Synthetic supervisor disagrees after independent review',
+    confirmed: true,
+    requestKey: randomUUID(),
+  };
+  const races = await Promise.all([
+    call(rejectPath, [200, 409], supervisor.access, 'POST', rejectCommand),
+    call(rejectPath, [200, 409], second.access, 'POST', {
+      ...rejectCommand,
+      requestKey: randomUUID(),
+    }),
+  ]);
+  assert.deepEqual(races.map((r) => r.status).sort(), [200, 409]);
+  assert.equal(races.find((r) => r.status === 200).body.status, 'RECHAZADA');
+  assert.equal((await call(reject.appPath + '/decision', 200, client)).outcome, 'REJECT');
+  assert.equal(
+    (await call(reject.appPath + '/history', 200, client)).items.at(-1).command,
+    'REJECT',
+  );
+  assert.ok(
+    !(await call('/reviews', 200, supervisor.access)).items.some(
+      (r) => r.id === a.id || r.id === reject.a.id,
+    ),
+  );
+  console.log(
+    'PASS: independent final confirmation, approve/reject, disagreement, replay and race, scoped read, immutable terminal workflow.',
+  );
+}

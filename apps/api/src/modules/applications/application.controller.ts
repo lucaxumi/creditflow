@@ -27,6 +27,7 @@ import {
   CreateApplicationDto,
   EditTermsDto,
   HistoryPageDto,
+  FinalDecisionPublicDto,
   SubmitApplicationDto,
   HistoryQueryDto,
 } from './application.dto';
@@ -64,6 +65,14 @@ export class ApplicationController {
   @ApiOkResponse({ type: ApplicationDto })
   detail(@Req() req: IdentityRequest, @Param('id', ParseUUIDPipe) id: string) {
     return this.applications.detail(actorOf(req), id);
+  }
+
+  @Roles('CLIENT', 'ADVISOR')
+  @Get(':id/decision')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: FinalDecisionPublicDto })
+  decision(@Req() req: IdentityRequest, @Param('id', ParseUUIDPipe) id: string) {
+    return this.applications.decision(actorOf(req), id);
   }
 
   @Roles('CLIENT', 'ADVISOR')
