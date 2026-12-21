@@ -77,4 +77,4 @@ Pruebas locales: firmas, tamaño, MIME, saneamiento, integridad, roles, contrato
 
 Siguiente: asignar analistas autorizados, implementar cálculos descriptivos de capacidad de pago y preparar revisión documental humana antes de decisión (RF11/RF13-16).
 
-**Actualización Fase 5D:** [revisión y evaluación](review-evaluation.md) habilita la corrección, reenvío, revisión documental e indicadores para analistas activos asignados; la decisión final sigue pendiente.
+**Actualización Fase 5D:** [revisión y evaluación](review-evaluation.md) habilita la corrección, reenvío, revisión documental e indicadores para analistas activos asignados; la [Fase 5E](final-decision.md) añade la decisión final independiente.

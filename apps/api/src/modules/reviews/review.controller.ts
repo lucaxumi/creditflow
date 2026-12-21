@@ -23,6 +23,8 @@ import {
   AssignmentCommandDto,
   CorrectionCommandDto,
   DocumentReviewDto,
+  DecisionCommandDto,
+  FinalDecisionDto,
   RecommendationCommandDto,
   ReviewDetailDto,
   ReviewQueuePageDto,
@@ -129,5 +131,27 @@ export class ReviewController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.reviews.recommend(actorOf(req), id, dto, correlationOf(res));
+  }
+
+  @Roles('SUPERVISOR')
+  @Get(':id/decision')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: FinalDecisionDto })
+  decision(@Req() req: IdentityRequest, @Param('id', ParseUUIDPipe) id: string) {
+    return this.reviews.decision(actorOf(req), id);
+  }
+
+  @Roles('SUPERVISOR')
+  @Post(':id/decision')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ApplicationReceiptDto })
+  decide(
+    @Req() req: IdentityRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DecisionCommandDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.reviews.decide(actorOf(req), id, dto, correlationOf(res));
   }
 }

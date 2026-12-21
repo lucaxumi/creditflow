@@ -9,6 +9,7 @@ import { configureApp } from '../src/configure-app';
 import { IdentityService } from '../src/modules/identity/identity.service';
 import { PrismaService } from '../src/infrastructure/persistence/prisma.service';
 import { makeAccessToken } from '../src/modules/identity/credentials';
+import { ApplicationService } from '../src/modules/applications/application.service';
 import { ReviewService } from '../src/modules/reviews/review.service';
 
 describe('Review API authorization and DTO boundary', () => {
@@ -29,7 +30,10 @@ describe('Review API authorization and DTO boundary', () => {
     validateDocument: jest.fn().mockResolvedValue({}),
     requestCorrection: jest.fn().mockResolvedValue({}),
     recommend: jest.fn().mockResolvedValue({}),
+    decide: jest.fn().mockResolvedValue({}),
+    decision: jest.fn().mockResolvedValue({}),
   };
+  const applications = { decision: jest.fn().mockResolvedValue({}) };
   const role = (role: string) =>
     identity.principal.mockResolvedValue({
       id,
@@ -63,6 +67,8 @@ describe('Review API authorization and DTO boundary', () => {
       .useValue({})
       .overrideProvider(IdentityService)
       .useValue(identity)
+      .overrideProvider(ApplicationService)
+      .useValue(applications)
       .overrideProvider(ReviewService)
       .useValue(reviews)
       .compile();
@@ -142,5 +148,73 @@ describe('Review API authorization and DTO boundary', () => {
     await get('/api/v1/reviews?status=APROBADA').expect(400);
     await get('/api/v1/reviews?after=invalid').expect(400);
     await get('/api/v1/reviews?status=ENVIADA').expect(200).expect('Cache-Control', 'no-store');
+  });
+
+  it('requires supervisor, exact boolean confirmation and a current evaluation reference', async () => {
+    const decision = {
+      ...base,
+      evaluationId: randomUUID(),
+      outcome: 'APPROVE',
+      confirmed: true,
+      reason: 'Synthetic reason',
+    };
+    await request(app.getHttpServer())
+      .post(path + '/decision')
+      .send(decision)
+      .expect(401);
+    for (const r of ['ANALYST', 'ADMIN', 'AUDITOR', 'CLIENT', 'ADVISOR']) {
+      role(r);
+      await post(path + '/decision')
+        .send(decision)
+        .expect(403);
+      await get(path + '/decision').expect(403);
+    }
+    role('SUPERVISOR');
+    for (const invalid of [
+      { ...decision, confirmed: undefined },
+      { ...decision, confirmed: false },
+      { ...decision, confirmed: 'true' },
+      { ...decision, evaluationId: 'invalid' },
+      { ...decision, outcome: 'AUTOMATIC' },
+      { ...decision, reason: '   ' },
+      { ...decision, reason: 'x'.repeat(1001) },
+      { ...decision, supervisorId: id },
+      { ...decision, version: -1 },
+    ]) {
+      await post(path + '/decision')
+        .send(invalid)
+        .expect(400);
+    }
+    expect(reviews.decide).not.toHaveBeenCalled();
+    await post(path + '/decision')
+      .send(decision)
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(reviews.decide).toHaveBeenCalledWith(
+      expect.objectContaining({ id }),
+      appId,
+      expect.objectContaining(decision),
+      expect.any(String),
+    );
+    await get(path + '/decision')
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(reviews.decision).toHaveBeenCalledWith(expect.objectContaining({ id }), appId);
+  });
+  it('keeps the client/advisor result route separate from internal evidence', async () => {
+    const publicPath = '/api/v1/applications/' + appId + '/decision';
+    for (const r of ['ANALYST', 'SUPERVISOR', 'ADMIN', 'AUDITOR']) {
+      role(r);
+      await get(publicPath).expect(403);
+    }
+    expect(applications.decision).not.toHaveBeenCalled();
+    for (const r of ['CLIENT', 'ADVISOR']) {
+      role(r);
+      await get(publicPath).expect(200).expect('Cache-Control', 'no-store');
+      expect(applications.decision).toHaveBeenCalledWith(
+        expect.objectContaining({ id, role: r }),
+        appId,
+      );
+    }
   });
 });

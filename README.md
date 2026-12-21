@@ -1,6 +1,6 @@
 # CreditFlow
 
-> **Status:** Phase 5D — identity, catalog, scoped applications, private documents, review assignment, financial indicators, corrections and human recommendation. Final decision and business UI remain pending.
+> **Status:** Phase 5E — identity, catalog, scoped applications, private documents, review, descriptive financial indicators, human recommendation and independent confirmed final decisions. Business UI and operational reporting remain pending.
 
 CreditFlow is a portfolio project for the simulated management of credit applications, including document review, financial calculations, human decisions and auditability. It is not affiliated with a bank and is not intended for real lending.
 
@@ -32,7 +32,7 @@ docker compose up -d --build
 npm run smoke:compose
 ```
 
-Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity, customer, simulation, application, documents, submission and review APIs are available; frontend login and final decision are pending. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database and document data. Existing environments must run `npm run env:init -- --upgrade-storage` before rebuilding.
+Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity, customer, simulation, application, documents, submission, review and final decision APIs are available; frontend login remains pending. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database and document data. Existing environments must run `npm run env:init -- --upgrade-storage` before rebuilding.
 
 ## License
 Original project material is licensed under the [MIT License](LICENSE). Third-party materials and dependencies remain subject to their respective terms.
@@ -49,7 +49,7 @@ See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, depl
 
 ## Next milestone
 
-Phase 5E: final human decision, separation of duties and decision audit.
+Phase 5F: scoped notification inbox and audit/reporting access.
 
 ## Phase 3 — database design
 
@@ -77,4 +77,8 @@ Phase 5E: final human decision, separation of duties and decision audit.
 
 ## Phase 5D — human review and descriptive evaluation
 
-[Review assignment, document validation, correction, financial indicators and human recommendation](docs/implementation/review-evaluation.md). No automated lending or final decision.
+[Review assignment, document validation, correction, financial indicators and human recommendation](docs/implementation/review-evaluation.md). No automated lending. Final decisions use the separate supervisor command below.
+
+## Phase 5E — independent human decision
+
+[Decision API, separation of duties, immutable evidence and concurrency](docs/implementation/final-decision.md). Decisions are synthetic demonstrations, not real credit approvals.

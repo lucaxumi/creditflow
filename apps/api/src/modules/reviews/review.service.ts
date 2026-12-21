@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -32,6 +33,8 @@ import type {
   AssignmentCommandDto,
   CorrectionCommandDto,
   DocumentReviewDto,
+  DecisionCommandDto,
+  FinalDecisionDto,
   RecommendationCommandDto,
   ReviewDetailDto,
   ReviewDocumentDto,
@@ -70,7 +73,7 @@ const revisionKey = (a: Applications) => ({
 });
 type ReviewCommand = Extract<
   WorkflowCommand,
-  'ASSIGN' | 'REASSIGN' | 'REQUEST_CORRECTION' | 'RECOMMEND'
+  'ASSIGN' | 'REASSIGN' | 'REQUEST_CORRECTION' | 'RECOMMEND' | 'APPROVE' | 'REJECT'
 >;
 
 @Injectable()
@@ -140,10 +143,7 @@ export class ReviewService {
           : await activeAssignment(tx, a);
       const recommendation =
         assignment && a.status === 'LISTA_DECISION'
-          ? await tx.evaluations.findFirst({
-              where: { assignment_id: assignment.id },
-              orderBy: { created_at: 'desc' },
-            })
+          ? await this.recommendedEvaluation(tx, a, assignment)
           : null;
       return {
         ...receipt(a),
@@ -429,6 +429,152 @@ export class ReviewService {
     }
   }
 
+  async decision(actor: Principal, id: string): Promise<FinalDecisionDto> {
+    return this.db.$transaction(async (tx) => {
+      await requireActor(tx, actor, ['SUPERVISOR']);
+      const a = await lockReviewAggregate(tx, id);
+      if (!['APROBADA', 'RECHAZADA'].includes(a.status)) throw reviewUnavailable();
+      const d = await tx.decisions.findUnique({ where: { application_id: a.id } });
+      if (!d) throw reviewUnavailable();
+      return {
+        ...receipt(a),
+        revisionNo: d.revision_no,
+        outcome: d.outcome,
+        reason: d.reason,
+        confirmedAt: d.confirmed_at,
+        decisionId: d.id,
+        supervisorId: d.supervisor_id,
+        evaluationId: d.evaluation_id,
+      };
+    });
+  }
+
+  async decide(actor: Principal, id: string, dto: DecisionCommandDto, correlation: string) {
+    try {
+      return await this.db.$transaction(async (tx) => {
+        await requireActor(tx, actor, ['SUPERVISOR']);
+        const reason = dto.reason.trim();
+        if (!reason || dto.confirmed !== true)
+          throw new UnprocessableEntityException('Explicit confirmation and reason required');
+        const command = dto.outcome;
+        const hash = digest(dto.version, dto.evaluationId, command, reason, 'confirmed');
+        // Both outcomes share a logical idempotency scope.
+        for (const candidate of ['APPROVE', 'REJECT'] as const) {
+          const prior = await this.replay(tx, actor, id, candidate, dto.requestKey, hash);
+          if (prior) return prior;
+        }
+        const scoped = await tx.applications.findUnique({
+          where: { id },
+          select: { rel_1_customers: { select: { user_id: true } } },
+        });
+        if (!scoped) throw reviewUnavailable();
+        const holder = scoped.rel_1_customers.user_id;
+        // Acquire recipient lock before aggregate, as in correction.
+        if (holder)
+          await tx.$queryRaw`SELECT id FROM public.users WHERE id=${holder}::uuid FOR KEY SHARE`;
+        const a = await lockReviewAggregate(tx, id);
+        requireReviewVersion(a, dto.version);
+        if (a.status !== 'LISTA_DECISION')
+          throw new ConflictException('Decision unavailable in this state');
+        if (
+          await tx.reviewAssignments.findFirst({
+            where: { application_id: a.id, analyst_id: actor.id },
+            select: { id: true },
+          })
+        )
+          throw new ForbiddenException('Supervisor must be independent of all assigned analysts');
+        const assignment = await activeAssignment(tx, a);
+        if (!assignment) throw new ConflictException('Current assignment unavailable');
+        const evaluation = await this.recommendedEvaluation(tx, a, assignment);
+        if (!evaluation || evaluation.id !== dto.evaluationId)
+          throw new ConflictException('Current recommended evaluation required');
+        if (
+          (await this.checklist(tx, a, assignment)).some((q) => q.required && q.status !== 'VALID')
+        )
+          throw new UnprocessableEntityException(
+            'Required documents need current valid assessment',
+          );
+        const nextStatus = command === 'APPROVE' ? 'APROBADA' : 'RECHAZADA';
+        const event = randomUUID();
+        const action = command === 'APPROVE' ? 'APPLICATION_APPROVED' : 'APPLICATION_REJECTED';
+        // Insert the audit and decision before the terminal transition; all
+        // writes and the idempotency receipt commit or roll back together.
+        await tx.auditEvents.createMany({
+          data: [
+            {
+              id: event,
+              actor_id: actor.id,
+              application_id: a.id,
+              correlation_id: correlation,
+              action,
+              entity_type: 'APPLICATION',
+              entity_id: a.id,
+              previous_status: a.status,
+              next_status: nextStatus,
+            },
+          ],
+        });
+        await tx.decisions.create({
+          data: {
+            application_id: a.id,
+            revision_no: a.current_revision_no,
+            evaluation_id: evaluation.id,
+            supervisor_id: actor.id,
+            outcome: command,
+            reason,
+            confirmed_at: new Date(),
+            audit_event_id: event,
+          },
+        });
+        await closeAssignment(tx, assignment, 'DECIDED');
+        const next = await this.transition(tx, a, nextStatus);
+        await tx.stateHistory.createMany({
+          data: [
+            {
+              application_id: a.id,
+              revision_no: next.current_revision_no,
+              command,
+              from_status: a.status,
+              to_status: next.status,
+              version_after: next.version,
+              actor_id: actor.id,
+              audit_event_id: event,
+              reason,
+            },
+          ],
+        });
+        await tx.notifications.createMany({
+          data: [...new Set([actor.id, ...(holder ? [holder] : [])])].map((recipient_id) => ({
+            audit_event_id: event,
+            recipient_id,
+            kind: action,
+          })),
+        });
+        return this.saveReceipt(tx, actor, next, command, dto.requestKey, hash);
+      });
+    } catch (e) {
+      return translateConflict(e);
+    }
+  }
+
+  private async recommendedEvaluation(tx: Tx, a: Applications, assignment: ReviewAssignments) {
+    const h = await tx.stateHistory.findFirst({
+      where: { application_id: a.id, revision_no: a.current_revision_no, command: 'RECOMMEND' },
+      orderBy: { version_after: 'desc' },
+      select: { evaluation_id: true },
+    });
+    return h?.evaluation_id
+      ? tx.evaluations.findFirst({
+          where: {
+            id: h.evaluation_id,
+            assignment_id: assignment.id,
+            application_id: a.id,
+            revision_no: a.current_revision_no,
+          },
+        })
+      : null;
+  }
+
   private async indicators(tx: Tx, a: Applications) {
     const r = await tx.applicationRevisions.findUniqueOrThrow({
       where: revisionKey(a),
@@ -523,7 +669,7 @@ export class ReviewService {
     actor: Principal,
     before: Applications,
     after: Applications,
-    command: ReviewCommand,
+    command: Exclude<ReviewCommand, 'APPROVE' | 'REJECT'>,
     correlation: string,
     recipients: string[],
     reason?: string,

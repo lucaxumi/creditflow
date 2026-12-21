@@ -34,3 +34,7 @@ La implementación de ADR 005 usa temporalmente RustFS local y AWS SDK v3 por [f
 ## ADR 015 — evaluación descriptiva y alcance de revisión
 
 La Fase 5D utiliza la cuota regular del motor fixed-payment-v1 y la regla asociada al producto congelado. Reasignar o solicitar corrección invalida las validaciones para la nueva asignación, conservando evidencias históricas. Un analista puede recomendar, no decidir. El SLA reinicia por asignación explícita. [Contrato, fórmulas y pruebas](../implementation/review-evaluation.md).
+
+### ADR-016 — Decisión independiente vinculada a evaluación
+
+La Fase 5E separa la recomendación del comando final confirmado por supervisor, excluye a cualquier analista histórico del expediente y conserva el resultado inmutable en una única transacción. Se vuelve a verificar la evaluación de la revisión actual, el checklist y la versión del agregado; la decisión comparte auditoría, historial, notificación y recibo. [Contrato y límites](../implementation/final-decision.md).

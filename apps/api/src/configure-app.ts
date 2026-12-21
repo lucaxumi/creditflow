@@ -18,7 +18,7 @@ export function configureApp(app: INestApplication): void {
   const spec = new DocumentBuilder()
     .setTitle('CreditFlow API')
     .setDescription(
-      'Local synthetic-data demonstration. Health, identity, customer, credit catalog/simulation and application, document, submission and human review endpoints; synthetic data only. No final lending decision.',
+      'Local synthetic-data demonstration. Health, identity, customer, credit catalog/simulation and application, document, submission and human review and independently confirmed decisions; synthetic data only. No real lending.',
     )
     .addBearerAuth()
     .setVersion('0.0.0')

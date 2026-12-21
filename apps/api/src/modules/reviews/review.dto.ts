@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  Equals,
   IsIn,
   IsInt,
   IsString,
@@ -12,6 +13,7 @@ import {
 } from 'class-validator';
 import {
   ApplicationReceiptDto,
+  FinalDecisionPublicDto,
   SubmitApplicationDto,
   VersionDto,
 } from '../applications/application.dto';
@@ -126,4 +128,17 @@ export class ReviewDetailDto extends ReviewQueueItemDto {
 }
 export class ValidationReceiptDto extends ApplicationReceiptDto {
   @ApiProperty({ type: ReviewEvidenceDto }) validation!: ReviewEvidenceDto;
+}
+
+export class DecisionCommandDto extends CorrectionCommandDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() evaluationId!: string;
+  @ApiProperty({ enum: ['APPROVE', 'REJECT'] })
+  @IsIn(['APPROVE', 'REJECT'])
+  outcome!: 'APPROVE' | 'REJECT';
+  @ApiProperty({ enum: [true] }) @Equals(true) confirmed!: true;
+}
+export class FinalDecisionDto extends FinalDecisionPublicDto {
+  @ApiProperty() decisionId!: string;
+  @ApiProperty() supervisorId!: string;
+  @ApiProperty() evaluationId!: string;
 }
