@@ -2,6 +2,10 @@
 
 All notable changes are documented in this file. Versions will be assigned to actual releases; no executable release exists yet.
 
+## Fase 5F.1
+
+- Bandeja de notificaciones, consulta de auditoría para AUDITOR e indicadores operativos ([detalle](docs/implementation/observability.md)).
+
 ## [Unreleased]
 
 ### Added
