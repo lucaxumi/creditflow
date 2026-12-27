@@ -38,6 +38,7 @@
     "typescript-eslint": "8.76.0"
   },
   "overrides": {
+    "mysql2": "3.26.6",
     "@prisma/config": {
       "effect": "3.22.6"
     }

@@ -7,6 +7,8 @@ import { HealthModule } from './modules/health/health.module';
 import { ApplicationModule } from './modules/applications/application.module';
 import { DocumentModule } from './modules/documents/document.module';
 import { ReviewModule } from './modules/reviews/review.module';
+import { NotificationModule } from './modules/notifications/notification.module';
+import { ReportModule } from './modules/reports/report.module';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { ReviewModule } from './modules/reviews/review.module';
     ApplicationModule,
     DocumentModule,
     ReviewModule,
+    NotificationModule,
+    ReportModule,
   ],
 })
 export class AppModule {}
