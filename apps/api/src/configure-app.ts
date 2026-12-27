@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 
 export function configureApp(app: INestApplication): void {
+  // Exactly one reverse proxy (Nginx). Without this every client shares its IP.
+  (app as NestExpressApplication).set('trust proxy', 1);
   app.use(helmet());
   app.use((_req: Request, res: Response, next: NextFunction) => {
     // Generate correlation IDs server-side rather than trusting arbitrary input.

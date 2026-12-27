@@ -214,9 +214,10 @@ export class IdentityService {
     correlation: string,
   ): Promise<AccountDto> {
     const done = this.limiter.begin('admin-create:' + actor.id);
+    let successful = false;
     try {
       const encoded = await passwordHash(dto.password);
-      return await this.db.$transaction(async (tx) => {
+      const created = await this.db.$transaction(async (tx) => {
         await this.checkAdmin(tx, actor);
         const user = await tx.users.create({
           data: { email: dto.email, password_hash: encoded, role: dto.role, created_by: actor.id },
@@ -225,10 +226,12 @@ export class IdentityService {
         await audit(tx, actor.id, 'INTERNAL_ACCOUNT_CREATED', user.id, correlation);
         return account(user);
       });
+      successful = true;
+      return created;
     } catch (error) {
       return conflict(error);
     } finally {
-      done();
+      done(successful);
     }
   }
 
