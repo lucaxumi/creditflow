@@ -80,8 +80,8 @@ export function App() {
         <section className="scope">
           <h2>Alcance del entorno</h2>
           <p>
-            La web permite registrarse e iniciar sesión. Las solicitudes y decisiones todavía solo
-            están disponibles en la API. No introduzcas información personal ni financiera real.
+            La web permite registrarse, iniciar sesión y simular cuotas. Las solicitudes y
+            decisiones solo están en la API. No introduzcas información personal ni financiera real.
           </p>
         </section>
       </main>
