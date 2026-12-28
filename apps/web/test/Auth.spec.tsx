@@ -16,14 +16,14 @@ const submit = () => {
 
 describe('authentication panel', () => {
   it('shows the account after signing in', async () => {
-    const user = { id: '1', email: 'demo@example.test', role: 'CLIENT', active: true };
+    const user = { id: '1', email: 'demo@example.test', role: 'ADMIN', active: true };
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.resolve(new Response(JSON.stringify({ accessToken: 't', user })))),
     );
     render(<AuthPanel />);
     submit();
-    expect(await screen.findByText('demo@example.test · CLIENT')).toBeInTheDocument();
+    expect(await screen.findByText('demo@example.test · ADMIN')).toBeInTheDocument();
   });
 
   it('explains rejected credentials', async () => {
