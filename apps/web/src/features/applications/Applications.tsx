@@ -5,6 +5,7 @@ type Receipt = { id: string; status: string; version: number };
 type Detail = Receipt & { amount: string; termMonths: number; finance: object | null };
 type Product = { id: string; name: string };
 type Decision = { outcome: string; reason: string };
+type Change = { version: number; command: string; to: string; reason: string | null };
 type Document = {
   requirementId: string;
   label: string;
@@ -30,6 +31,7 @@ export function Applications({ accessToken }: { accessToken: string }) {
     detail: Detail;
     documents: Document[];
     decision: Decision | null;
+    history: Change[];
   } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,7 +66,17 @@ export function Applications({ accessToken }: { accessToken: string }) {
     const decision = ['APROBADA', 'RECHAZADA'].includes(detail.status)
       ? await api<Decision>(`/applications/${id}/decision`)
       : null;
-    setOpen({ detail, documents: checklist.items, decision });
+    // The history is paged; follow it so the latest reason is never left out.
+    const history: Change[] = [];
+    let after: number | null = null;
+    do {
+      const page: { items: Change[]; nextAfterVersion: number | null } = await api(
+        `/applications/${id}/history` + (after === null ? '' : `?after=${after}`),
+      );
+      history.push(...page.items);
+      after = page.nextAfterVersion;
+    } while (after !== null);
+    setOpen({ detail, documents: checklist.items, decision, history });
   }
 
   useEffect(() => {
@@ -91,6 +103,11 @@ export function Applications({ accessToken }: { accessToken: string }) {
     };
   }
 
+  const cancellable = open && !['APROBADA', 'RECHAZADA', 'CANCELADA'].includes(open.detail.status);
+  const correction =
+    open?.detail.status === 'CORRECCION'
+      ? [...open.history].reverse().find((change) => change.reason)?.reason
+      : null;
   const editable = open && ['BORRADOR', 'CORRECCION'].includes(open.detail.status);
 
   return (
@@ -202,6 +219,12 @@ export function Applications({ accessToken }: { accessToken: string }) {
             ${open.detail.amount} COP a {open.detail.termMonths} meses
           </p>
 
+          {correction && (
+            <p role="status">
+              <strong>Corrección solicitada:</strong> {correction}
+            </p>
+          )}
+
           {open.decision && (
             <p>
               <strong>{open.decision.outcome === 'APPROVE' ? 'Aprobada' : 'Rechazada'}</strong>{' '}
@@ -299,6 +322,39 @@ export function Applications({ accessToken }: { accessToken: string }) {
             >
               Enviar solicitud
             </button>
+          )}
+
+          <h3>Historial</h3>
+          <ol>
+            {open.history.map((change) => (
+              <li key={change.version}>
+                {change.command} → {change.to}
+                {change.reason && `: ${change.reason}`}
+              </li>
+            ))}
+          </ol>
+
+          {cancellable && (
+            <form
+              onSubmit={onSubmit(async () => {
+                await api(`/applications/${open.detail.id}/cancel`, 'POST', {
+                  version: open.detail.version,
+                  requestKey: crypto.randomUUID(),
+                  confirmed: true,
+                });
+                await show(open.detail.id);
+                await loadList();
+              })}
+            >
+              <label>
+                <span>
+                  <input type="checkbox" required /> Confirmo que quiero cancelar
+                </span>
+              </label>
+              <button className="refresh" disabled={busy}>
+                Cancelar solicitud
+              </button>
+            </form>
           )}
         </div>
       )}
