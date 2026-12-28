@@ -1,3 +1,4 @@
+import { AuthPanel } from './features/auth/AuthPanel';
 import { ServiceCard } from './components/ServiceCard';
 import { useHealth } from './features/health/use-health';
 
@@ -23,6 +24,7 @@ export function App() {
         <span className="mode">Entorno de demostración</span>
       </header>
       <main className="main">
+        <AuthPanel />
         <div className="heading-row">
           <div>
             <h1>Estado del sistema</h1>
@@ -78,9 +80,8 @@ export function App() {
         <section className="scope">
           <h2>Alcance del entorno</h2>
           <p>
-            Esta versión verifica únicamente la infraestructura. La autenticación, las solicitudes
-            de crédito y las decisiones humanas se incorporarán en fases posteriores. No introduzcas
-            información personal ni financiera real.
+            La web permite registrarse e iniciar sesión. Las solicitudes y decisiones todavía solo
+            están disponibles en la API. No introduzcas información personal ni financiera real.
           </p>
         </section>
       </main>
