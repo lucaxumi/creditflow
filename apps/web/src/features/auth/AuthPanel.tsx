@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Catalog } from '../admin/Catalog';
 import { Accounts } from '../admin/Accounts';
 import { Notifications } from '../notifications/Notifications';
 import { Reports } from '../reports/Reports';
@@ -75,11 +76,18 @@ export function AuthPanel() {
           <Reports accessToken={session.accessToken} role={session.user.role} />
         )}
         {session.user.role !== 'AUDITOR' && <Simulator accessToken={session.accessToken} />}
-        {session.user.role === 'CLIENT' && <Applications accessToken={session.accessToken} />}
+        {(session.user.role === 'CLIENT' || session.user.role === 'ADVISOR') && (
+          <Applications accessToken={session.accessToken} role={session.user.role} />
+        )}
         {(session.user.role === 'ANALYST' || session.user.role === 'SUPERVISOR') && (
           <Reviews accessToken={session.accessToken} role={session.user.role} />
         )}
-        {session.user.role === 'ADMIN' && <Accounts accessToken={session.accessToken} />}
+        {session.user.role === 'ADMIN' && (
+          <>
+            <Accounts accessToken={session.accessToken} />
+            <Catalog accessToken={session.accessToken} />
+          </>
+        )}
       </>
     );
 

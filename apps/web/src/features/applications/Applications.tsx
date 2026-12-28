@@ -22,7 +22,9 @@ const messages: Record<number, string> = {
 };
 const text = (form: FormData, name: string) => String(form.get(name));
 
-export function Applications({ accessToken }: { accessToken: string }) {
+export function Applications({ accessToken, role }: { accessToken: string; role: string }) {
+  const advisor = role === 'ADVISOR';
+  const [assigned, setAssigned] = useState<{ id: string; displayName: string }[]>([]);
   const api = useApi(accessToken);
   const [customer, setCustomer] = useState<{ id: string } | null | undefined>(undefined);
   const [products, setProducts] = useState<Product[]>([]);
@@ -81,12 +83,18 @@ export function Applications({ accessToken }: { accessToken: string }) {
 
   useEffect(() => {
     void run(async () => {
-      try {
-        setCustomer(await api<{ id: string }>('/customers/me'));
-      } catch (failure) {
-        if (!(failure instanceof ApiError && failure.status === 404)) throw failure;
-        setCustomer(null);
-        return;
+      if (advisor) {
+        const { items } = await api<{ items: { id: string; displayName: string }[] }>('/customers');
+        setAssigned(items);
+        setCustomer(items[0] ?? null);
+      } else {
+        try {
+          setCustomer(await api<{ id: string }>('/customers/me'));
+        } catch (failure) {
+          if (!(failure instanceof ApiError && failure.status === 404)) throw failure;
+          setCustomer(null);
+          return;
+        }
       }
       setProducts((await api<{ items: Product[] }>('/catalog/products')).items);
       await loadList();
@@ -103,7 +111,8 @@ export function Applications({ accessToken }: { accessToken: string }) {
     };
   }
 
-  const cancellable = open && !['APROBADA', 'RECHAZADA', 'CANCELADA'].includes(open.detail.status);
+  const cancellable =
+    !advisor && open && !['APROBADA', 'RECHAZADA', 'CANCELADA'].includes(open.detail.status);
   const correction =
     open?.detail.status === 'CORRECCION'
       ? [...open.history].reverse().find((change) => change.reason)?.reason
@@ -112,10 +121,11 @@ export function Applications({ accessToken }: { accessToken: string }) {
 
   return (
     <section className="scope auth" aria-label="Solicitudes">
-      <h2>Mis solicitudes</h2>
+      <h2>{advisor ? 'Solicitudes de mis clientes' : 'Mis solicitudes'}</h2>
       {error && <p role="alert">{error}</p>}
 
-      {customer === null && (
+      {advisor && customer === null && <p>Todavía no tienes clientes asignados.</p>}
+      {!advisor && customer === null && (
         <form
           onSubmit={onSubmit(async (form) => {
             setCustomer(
@@ -171,6 +181,24 @@ export function Applications({ accessToken }: { accessToken: string }) {
               await show(created.id);
             })}
           >
+            {advisor && (
+              <label>
+                Cliente
+                <select
+                  value={customer.id}
+                  onChange={(event) => {
+                    createKey.current = crypto.randomUUID();
+                    setCustomer({ id: event.target.value });
+                  }}
+                >
+                  {assigned.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               Producto de la solicitud
               <select name="product" required>
