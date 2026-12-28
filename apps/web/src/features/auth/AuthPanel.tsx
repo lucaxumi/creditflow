@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Accounts } from '../admin/Accounts';
+import { Notifications } from '../notifications/Notifications';
+import { Reports } from '../reports/Reports';
 import { Applications } from '../applications/Applications';
 import { Reviews } from '../reviews/Reviews';
 import { Simulator } from '../simulator/Simulator';
@@ -68,6 +70,10 @@ export function AuthPanel() {
           </button>
           {error && <p role="alert">{error}</p>}
         </section>
+        <Notifications accessToken={session.accessToken} />
+        {(session.user.role === 'SUPERVISOR' || session.user.role === 'AUDITOR') && (
+          <Reports accessToken={session.accessToken} role={session.user.role} />
+        )}
         {session.user.role !== 'AUDITOR' && <Simulator accessToken={session.accessToken} />}
         {session.user.role === 'CLIENT' && <Applications accessToken={session.accessToken} />}
         {(session.user.role === 'ANALYST' || session.user.role === 'SUPERVISOR') && (
