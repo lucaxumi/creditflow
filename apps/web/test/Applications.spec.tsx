@@ -11,7 +11,7 @@ it('asks for a profile first and then offers a new draft', async () => {
     return Promise.resolve(new Response(JSON.stringify({ id: 'c1', items: [] })));
   });
   vi.stubGlobal('fetch', fetcher);
-  render(<Applications accessToken="t" />);
+  render(<Applications accessToken="t" role="CLIENT" />);
   fireEvent.change(await screen.findByLabelText(/Identificador/), {
     target: { value: 'DEMO-001' },
   });
