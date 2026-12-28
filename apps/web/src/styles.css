@@ -313,3 +313,15 @@ p {
   text-decoration: underline;
   cursor: pointer;
 }
+.auth select {
+  font: inherit;
+  padding: 10px;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.table-wrap td,
+.table-wrap th {
+  padding: 6px 12px;
+  text-align: right;
+}

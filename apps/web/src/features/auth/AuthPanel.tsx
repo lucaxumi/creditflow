@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Simulator } from '../simulator/Simulator';
 import { AuthError, login, logout, register, restore, type Session } from './session';
 
 const messages: Record<number, string> = {
@@ -48,21 +49,24 @@ export function AuthPanel() {
 
   if (session)
     return (
-      <section className="scope auth" aria-label="Sesión">
-        <h2>Sesión iniciada</h2>
-        <p>
-          {session.user.email} · {session.user.role}
-        </p>
-        <button
-          className="refresh"
-          type="button"
-          disabled={busy}
-          onClick={() => void run(() => logout().then(() => null))}
-        >
-          Cerrar sesión
-        </button>
-        {error && <p role="alert">{error}</p>}
-      </section>
+      <>
+        <section className="scope auth" aria-label="Sesión">
+          <h2>Sesión iniciada</h2>
+          <p>
+            {session.user.email} · {session.user.role}
+          </p>
+          <button
+            className="refresh"
+            type="button"
+            disabled={busy}
+            onClick={() => void run(() => logout().then(() => null))}
+          >
+            Cerrar sesión
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </section>
+        {session.user.role !== 'AUDITOR' && <Simulator accessToken={session.accessToken} />}
+      </>
     );
 
   return (
