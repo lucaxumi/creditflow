@@ -289,3 +289,27 @@ p {
     font-size: 16px;
   }
 }
+.auth form {
+  display: grid;
+  gap: 12px;
+  max-width: 360px;
+}
+.auth label {
+  display: grid;
+  gap: 4px;
+}
+.auth input {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid #9bb3b1;
+  border-radius: 8px;
+}
+.link {
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #087e80;
+  text-decoration: underline;
+  cursor: pointer;
+}
