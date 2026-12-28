@@ -73,3 +73,26 @@ export class SessionDto {
   @ApiProperty({ example: 600 }) expiresIn!: number;
   @ApiProperty({ type: AccountDto }) user!: AccountDto;
 }
+
+export class ForgotPasswordDto {
+  @ApiProperty({ example: 'cliente@example.test' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEmail()
+  @Matches(/\.(test|example)$/)
+  @Length(3, 254)
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  @ApiProperty({ writeOnly: true })
+  @IsString()
+  @Matches(/^[0-9a-f]{64}$/)
+  token!: string;
+
+  @ApiProperty({ minLength: 12, maxLength: 128, writeOnly: true })
+  @IsString()
+  @Length(12, 128)
+  password!: string;
+}

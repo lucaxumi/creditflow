@@ -34,6 +34,14 @@ export async function register(email: string, password: string): Promise<Session
   return login(email, password);
 }
 
+export async function forgotPassword(email: string): Promise<void> {
+  await post('/password/forgot', json({ email }));
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  await post('/password/reset', json({ token, password }));
+}
+
 export async function logout(): Promise<void> {
   await post('/logout', { headers: { 'X-CSRF-Token': csrf() ?? '' } });
 }
