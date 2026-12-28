@@ -6,10 +6,16 @@ import { AccessGuard } from './access.guard';
 import { AttemptLimiter } from './attempt-limiter';
 import { AccountsController, IdentityController } from './identity.controller';
 import { IdentityService } from './identity.service';
+import { PasswordResetService } from './password-reset.service';
 
 @Module({
   imports: [ConfigModule, PersistenceModule],
   controllers: [IdentityController, AccountsController],
-  providers: [IdentityService, AttemptLimiter, { provide: APP_GUARD, useClass: AccessGuard }],
+  providers: [
+    IdentityService,
+    PasswordResetService,
+    AttemptLimiter,
+    { provide: APP_GUARD, useClass: AccessGuard },
+  ],
 })
 export class IdentityModule {}

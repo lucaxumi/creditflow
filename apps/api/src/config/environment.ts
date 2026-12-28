@@ -7,6 +7,7 @@ export interface AppConfig {
   readonly jwtSecret: string;
   readonly authOrigins: readonly string[];
   readonly localHttp: boolean;
+  readonly mail?: { readonly apiUrl: string; readonly appUrl: string };
   readonly storage?: {
     readonly endpoint: string;
     readonly accessKey: string;
@@ -102,6 +103,16 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env): AppConfig
       );
     }
   }
+  // Test mail only: the sole accepted destination is a local Mailpit.
+  let mail: AppConfig['mail'];
+  if (env.MAILPIT_URL) {
+    const url = new URL(env.MAILPIT_URL);
+    const appUrl = authOrigins[0]!;
+    if (url.protocol !== 'http:' || !['mailpit', '127.0.0.1', 'localhost'].includes(url.hostname))
+      throw new Error('MAILPIT_URL must point to a local Mailpit');
+    mail = Object.freeze({ apiUrl: url.origin, appUrl });
+  }
+
   return Object.freeze({
     databaseUrl,
     port,
@@ -111,5 +122,6 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env): AppConfig
     authOrigins: Object.freeze(authOrigins),
     localHttp,
     ...(storage ? { storage } : {}),
+    ...(mail ? { mail } : {}),
   });
 }

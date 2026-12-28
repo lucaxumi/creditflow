@@ -1,3 +1,5 @@
+import { ForgotPasswordDto, ResetPasswordDto } from './identity.dto';
+import { PasswordResetService } from './password-reset.service';
 import {
   Body,
   Controller,
@@ -56,7 +58,34 @@ export class IdentityController {
   constructor(
     private readonly identity: IdentityService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly passwords: PasswordResetService,
   ) {}
+
+  @Public()
+  @Post('password/forgot')
+  @HttpCode(202)
+  @Header('Cache-Control', 'no-store')
+  forgot(
+    @Body() dto: ForgotPasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.origin(req);
+    this.passwords.request(dto.email, req.ip ?? 'unknown', correlation(res));
+  }
+
+  @Public()
+  @Post('password/reset')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  async reset(
+    @Body() dto: ResetPasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.origin(req);
+    await this.passwords.reset(dto.token, dto.password, req.ip ?? 'unknown', correlation(res));
+  }
 
   @Public()
   @Post('register')
