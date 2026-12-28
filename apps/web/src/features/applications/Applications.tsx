@@ -4,6 +4,7 @@ import { ApiError, useApi } from '../api';
 type Receipt = { id: string; status: string; version: number };
 type Detail = Receipt & { amount: string; termMonths: number; finance: object | null };
 type Product = { id: string; name: string };
+type Decision = { outcome: string; reason: string };
 type Document = {
   requirementId: string;
   label: string;
@@ -25,7 +26,11 @@ export function Applications({ accessToken }: { accessToken: string }) {
   const [customer, setCustomer] = useState<{ id: string } | null | undefined>(undefined);
   const [products, setProducts] = useState<Product[]>([]);
   const [list, setList] = useState<Receipt[]>([]);
-  const [open, setOpen] = useState<{ detail: Detail; documents: Document[] } | null>(null);
+  const [open, setOpen] = useState<{
+    detail: Detail;
+    documents: Document[];
+    decision: Decision | null;
+  } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // Stable keys let the API recognise a retry instead of duplicating it.
@@ -56,7 +61,10 @@ export function Applications({ accessToken }: { accessToken: string }) {
       api<Detail>('/applications/' + id),
       api<{ items: Document[] }>(`/applications/${id}/documents`),
     ]);
-    setOpen({ detail, documents: checklist.items });
+    const decision = ['APROBADA', 'RECHAZADA'].includes(detail.status)
+      ? await api<Decision>(`/applications/${id}/decision`)
+      : null;
+    setOpen({ detail, documents: checklist.items, decision });
   }
 
   useEffect(() => {
@@ -193,6 +201,13 @@ export function Applications({ accessToken }: { accessToken: string }) {
           <p>
             ${open.detail.amount} COP a {open.detail.termMonths} meses
           </p>
+
+          {open.decision && (
+            <p>
+              <strong>{open.decision.outcome === 'APPROVE' ? 'Aprobada' : 'Rechazada'}</strong>{' '}
+              (simulación): {open.decision.reason}
+            </p>
+          )}
 
           {editable && (
             <form

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Accounts } from '../admin/Accounts';
 import { Applications } from '../applications/Applications';
+import { Reviews } from '../reviews/Reviews';
 import { Simulator } from '../simulator/Simulator';
 import { AuthError, login, logout, register, restore, type Session } from './session';
 
@@ -68,6 +70,10 @@ export function AuthPanel() {
         </section>
         {session.user.role !== 'AUDITOR' && <Simulator accessToken={session.accessToken} />}
         {session.user.role === 'CLIENT' && <Applications accessToken={session.accessToken} />}
+        {(session.user.role === 'ANALYST' || session.user.role === 'SUPERVISOR') && (
+          <Reviews accessToken={session.accessToken} role={session.user.role} />
+        )}
+        {session.user.role === 'ADMIN' && <Accounts accessToken={session.accessToken} />}
       </>
     );
 

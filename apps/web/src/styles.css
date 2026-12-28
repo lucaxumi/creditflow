@@ -325,3 +325,7 @@ p {
   padding: 6px 12px;
   text-align: right;
 }
+.auth textarea {
+  font: inherit;
+  min-height: 80px;
+}
