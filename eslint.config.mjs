@@ -8,7 +8,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['apps/api/**/*.ts', 'scripts/*.mjs'],
+    files: ['apps/api/**/*.ts', 'scripts/*.mjs', 'e2e/*.ts', 'playwright.config.ts'],
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },
   {
