@@ -1,0 +1,42 @@
+name: End to end
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npx playwright install --with-deps chromium
+      - run: npm run env:init
+      - name: Build and start the services
+        run: |
+          docker compose up -d --build
+          curl --silent --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/api/v1/health/ready
+      - name: Load synthetic catalog, bootstrap a disposable administrator and run the browser flow
+        run: |
+          docker compose exec -T db psql -X -U creditflow_owner -d creditflow -v ON_ERROR_STOP=1 < apps/api/prisma/seed.sql
+          export BOOTSTRAP_EMAIL=admin@example.test
+          export BOOTSTRAP_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$BOOTSTRAP_PASSWORD"
+          docker compose run --rm -e BOOTSTRAP_EMAIL -e BOOTSTRAP_PASSWORD migrate npm run admin:bootstrap -w @creditflow/api
+          E2E_ADMIN_PASSWORD="$BOOTSTRAP_PASSWORD" npm run test:e2e
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 100
