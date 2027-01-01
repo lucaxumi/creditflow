@@ -1,9 +1,10 @@
-import { Controller, Get, Header, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, Header, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Roles, type IdentityRequest } from '../identity/access.guard';
 import { actorOf, correlationOf } from '../shared/authorized-transaction';
-import { AuditQueryDto, OverdueQueryDto, PeriodQueryDto } from './report.dto';
+import { toPdf, toXlsx } from './export-files';
+import { AuditQueryDto, ExportQueryDto, OverdueQueryDto, PeriodQueryDto } from './report.dto';
 import { ReportService } from './report.service';
 
 @ApiTags('Audit and operational reports')
@@ -28,6 +29,24 @@ export class ReportController {
   @Header('Cache-Control', 'no-store')
   operations(@Req() req: IdentityRequest, @Query() query: PeriodQueryDto) {
     return this.reports.operations(actorOf(req), query);
+  }
+
+  @Roles('SUPERVISOR', 'AUDITOR')
+  @Get('reports/export')
+  @Header('Cache-Control', 'no-store')
+  async export(
+    @Req() req: IdentityRequest,
+    @Query() query: ExportQueryDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const table = await this.reports.applicationsTable(actorOf(req), query, correlationOf(res));
+    const pdf = query.format === 'pdf';
+    return new StreamableFile(pdf ? await toPdf(table) : toXlsx(table), {
+      type: pdf
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: `attachment; filename="solicitudes.${query.format}"`,
+    });
   }
 
   @Roles('SUPERVISOR', 'AUDITOR')
