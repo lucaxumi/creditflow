@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { APP_CONFIG, type AppConfig } from '../../config/environment';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service';
+import { sendTestMail } from '../notifications/test-mail';
 import { AttemptLimiter } from './attempt-limiter';
 import { digest, newSecret, passwordHash } from './credentials';
 
@@ -53,18 +54,12 @@ export class PasswordResetService {
     });
     if (!found) return;
     // The token travels in the fragment, which is never sent to a server.
-    const response = await fetch(mail.apiUrl + '/api/v1/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        From: { Email: 'no-reply@creditflow.test' },
-        To: [{ Email: email }],
-        Subject: 'CreditFlow: restablecer contraseña (simulación)',
-        Text: `Abre este enlace en los próximos 30 minutos:\n${mail.appUrl}/#reset=${token}\n\nSi no lo pediste, ignora este mensaje.`,
-      }),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) throw new Error('Test mail rejected');
+    await sendTestMail(
+      mail,
+      email,
+      'CreditFlow: restablecer contraseña (simulación)',
+      `Abre este enlace en los próximos 30 minutos:\n${mail.appUrl}/#reset=${token}\n\nSi no lo pediste, ignora este mensaje.`,
+    );
   }
 
   async reset(token: string, password: string, ip: string, correlation: string): Promise<void> {
