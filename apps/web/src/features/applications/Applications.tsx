@@ -112,7 +112,9 @@ export function Applications({ accessToken, role }: { accessToken: string; role:
   }
 
   const cancellable =
-    !advisor && open && !['APROBADA', 'RECHAZADA', 'CANCELADA'].includes(open.detail.status);
+    !advisor &&
+    open &&
+    ['BORRADOR', 'ENVIADA', 'EN_REVISION', 'CORRECCION'].includes(open.detail.status);
   const correction =
     open?.detail.status === 'CORRECCION'
       ? [...open.history].reverse().find((change) => change.reason)?.reason
