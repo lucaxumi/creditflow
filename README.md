@@ -1,84 +1,100 @@
 # CreditFlow
 
-> **Status:** Phase 5E — identity, catalog, scoped applications, private documents, review, descriptive financial indicators, human recommendation and independent confirmed final decisions. Business UI and operational reporting remain pending.
-
-CreditFlow is a portfolio project for the simulated management of credit applications, including document review, financial calculations, human decisions and auditability. It is not affiliated with a bank and is not intended for real lending.
+End-to-end management of credit applications: documents, review, human decision and traceability. A portfolio project using **synthetic data**; it is not affiliated with any bank and is not intended for real lending.
 
 **Author:** Jean Lucas Cuasquer Criollo · Systems Engineering / ADSO
 
-## Technology stack (current and planned)
-React + TypeScript + Vite, NestJS, PostgreSQL, Prisma, S3-compatible RustFS (AWS SDK), Mailpit, Docker Compose and GitHub Actions. Tests: Jest, Supertest and Playwright.
-
-## Documentation (Spanish)
-- [Project charter, problem and objectives](docs/01-proyecto.md)
-- [Scope and actors](docs/02-alcance-actores.md)
-- [Functional requirements](docs/03-requisitos-funcionales.md)
-- [Non-functional requirements](docs/04-requisitos-no-funcionales.md)
-- [Business rules and state machine](docs/05-reglas-negocio.md)
-- [User stories and acceptance criteria](docs/06-historias-aceptacion.md)
-- [Development plan](docs/07-plan-desarrollo.md)
-- [Validation and traceability](docs/08-validacion.md)
-- [Technical decisions and open questions](docs/09-decisiones-tecnicas.md)
-- [Backlog (CSV)](docs/backlog.csv)
-
 [Leer en español](README.es.md)
 
-## Running the application
-Requirements: Docker Compose v2 and Node.js 22 LTS with npm (or compatible Node.js 24).
+## What it shows
+
+- Six roles (client, advisor, analyst, supervisor, auditor, administrator) with server-side authorization.
+- Separation of duties: the analyst never decides, and the system never decides on its own.
+- Append-only audit trail, optimistic concurrency and idempotent commands.
+- Money handled with decimals, not floating point.
+- Private documents, notifications, deadline alerts, indicators, PDF and Excel reports.
+
+## Application flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> BORRADOR
+    BORRADOR --> ENVIADA
+    ENVIADA --> EN_REVISION
+    EN_REVISION --> CORRECCION
+    CORRECCION --> ENVIADA
+    EN_REVISION --> LISTA_DECISION
+    LISTA_DECISION --> APROBADA
+    LISTA_DECISION --> RECHAZADA
+```
+
+Clients can cancel until the application is ready for decision. The user interface is in Spanish.
+
+## Stack
+
+NestJS, Prisma, PostgreSQL, React, TypeScript, Vite, JWT, Argon2id, S3-compatible storage (RustFS), Mailpit, Nginx, Docker Compose, Jest, Vitest, Playwright and GitHub Actions.
+
+## Running it
+
+Requires Docker Compose v2 and Node.js 22. Commands are for Bash (Git Bash on Windows).
 
 ```bash
 npm run env:init
 docker compose up -d --build
-npm run smoke:compose
+docker compose exec -T db psql -X -U creditflow_owner -d creditflow < apps/api/prisma/seed.sql
 ```
 
-Open http://127.0.0.1:8080/ for the environment status screen. API and database readiness are real probes; identity, customer, simulation, application, documents, submission, review and final decision APIs are available; frontend login remains pending. The application is local-only, with synthetic data. See [development setup, migration and troubleshooting](docs/development/README.md). Run `docker compose down` to stop while retaining database and document data. Existing environments must run `npm run env:init -- --upgrade-storage` before rebuilding.
+Create the administrator once (type a password of 12 or more characters and press Enter):
 
-## License
-Original project material is licensed under the [MIT License](LICENSE). Third-party materials and dependencies remain subject to their respective terms.
+```bash
+export BOOTSTRAP_EMAIL=admin@example.test
+read -rs BOOTSTRAP_PASSWORD; export BOOTSTRAP_PASSWORD
+docker compose run --rm -e BOOTSTRAP_EMAIL -e BOOTSTRAP_PASSWORD migrate npm run admin:bootstrap -w @creditflow/api
+unset BOOTSTRAP_PASSWORD BOOTSTRAP_EMAIL
+```
 
-## Phase 2 — architecture design
-See the [architecture package](docs/architecture/README.md): C4, UML, BPMN, deployment, security, module contracts, ADRs and traceability. Architecture design; implementation is incremental.
+Application: http://127.0.0.1:8080 · Test mail: http://127.0.0.1:8025
 
-## Repository quality
+Stop it without losing data with `docker compose down`.
 
-- [Contributing guide](CONTRIBUTING.md) — workflow, validation and commit conventions.
-- [Security policy](SECURITY.md) — vulnerability reporting and synthetic data only.
-- [Changelog](CHANGELOG.md) — actual project changes.
-- Run `python3 scripts/check_docs.py` from the repository root to check local Markdown links, diagram XML and requirements traceability.
+## Tests
 
-## Next milestone
+`npm test` runs the API and web tests. The [end-to-end test](docs/implementation/end-to-end.md) drives a browser against the running application.
 
-Phase 5F: scoped notification inbox and audit/reporting access.
+## Pending
 
-## Phase 3 — database design
+Visual design (Tailwind, ECharts), React Hook Form and Zod, editing customers and products in the web app, configurable evaluation rules (RF24) and public deployment.
 
-[Data model, ERD, dictionary, migration, seed and tests](docs/database/README.md). Database integration checks are separate from the future application runtime tests.
+## Documentation (Spanish)
 
-## Phase 4 — runtime foundation
+By module:
 
-[NestJS, React, Docker Compose and development guide](docs/development/README.md) · [ORM upgrade decision](docs/development/adr-013-orm-upgrade.md).
+- [Identity](docs/implementation/identity.md)
+- [Password recovery](docs/implementation/password-recovery.md)
+- [Customers, catalog and simulation](docs/implementation/customers-catalog-simulation.md)
+- [Application drafts](docs/implementation/application-drafts.md)
+- [Documents and submission](docs/implementation/documents-submission.md)
+- [Review and evaluation](docs/implementation/review-evaluation.md)
+- [Final decision](docs/implementation/final-decision.md)
+- [Notifications, audit and indicators](docs/implementation/observability.md)
+- [Report export](docs/implementation/report-export.md)
+- [Alerts and mail](docs/implementation/alerts-and-mail.md)
+- [End-to-end test](docs/implementation/end-to-end.md)
 
-## Phase 5A — identity
+Analysis and design:
 
-[Identity API, security decisions, testing and administrator bootstrap](docs/implementation/identity.md). For an existing Phase 4 .env run `npm run env:init -- --upgrade-auth` before rebuilding. Demo accounts only.
+- [Project and objectives](docs/01-proyecto.md)
+- [Scope and actors](docs/02-alcance-actores.md)
+- [Functional requirements](docs/03-requisitos-funcionales.md)
+- [Non-functional requirements](docs/04-requisitos-no-funcionales.md)
+- [Business rules](docs/05-reglas-negocio.md)
+- [User stories](docs/06-historias-aceptacion.md)
+- [Development plan](docs/07-plan-desarrollo.md)
+- [Validation and traceability](docs/08-validacion.md)
+- [Technical decisions](docs/09-decisiones-tecnicas.md)
+- [Architecture](docs/architecture/README.md)
+- [Database](docs/database/README.md)
+- [Development and troubleshooting](docs/development/README.md)
+- [Backlog](docs/backlog.csv)
 
-## Phase 5B — customer and catalog modules
-
-[Customer ownership, advisor assignments, credit catalog and decimal amortization](docs/implementation/customers-catalog-simulation.md). Synthetic parameters only, not a lending offer.
-
-## Phase 5C.1 — application drafts
-
-[Draft aggregate, optimistic concurrency, idempotency, financial inputs and authorization](docs/implementation/application-drafts.md).
-
-## Phase 5C.2 — private documents and submission
-
-[Document API, storage decision, integrity, versioning and submission](docs/implementation/documents-submission.md). The S3 API remains compatible with MinIO; the local container uses RustFS because MinIO Community Edition is unmaintained.
-
-## Phase 5D — human review and descriptive evaluation
-
-[Review assignment, document validation, correction, financial indicators and human recommendation](docs/implementation/review-evaluation.md). No automated lending. Final decisions use the separate supervisor command below.
-
-## Phase 5E — independent human decision
-
-[Decision API, separation of duties, immutable evidence and concurrency](docs/implementation/final-decision.md). Decisions are synthetic demonstrations, not real credit approvals.
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
