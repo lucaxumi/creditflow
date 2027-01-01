@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsISO8601, IsUUID, Matches, ValidateIf } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsISO8601, IsUUID, Matches, ValidateIf } from 'class-validator';
 
 const Optional = () => ValidateIf((_, value) => value !== undefined);
 // An explicit zone avoids results that depend on the server clock settings.
@@ -26,4 +26,23 @@ export class AuditQueryDto extends PeriodQueryDto {
 
 export class OverdueQueryDto {
   @ApiPropertyOptional({ format: 'uuid' }) @Optional() @IsUUID() after?: string;
+}
+
+export const STATUSES = [
+  'BORRADOR',
+  'ENVIADA',
+  'EN_REVISION',
+  'CORRECCION',
+  'LISTA_DECISION',
+  'APROBADA',
+  'RECHAZADA',
+  'CANCELADA',
+] as const;
+
+export class ExportQueryDto extends PeriodQueryDto {
+  @ApiProperty({ enum: ['xlsx', 'pdf'] }) @IsIn(['xlsx', 'pdf']) format!: 'xlsx' | 'pdf';
+  @ApiPropertyOptional({ enum: STATUSES })
+  @Optional()
+  @IsIn(STATUSES)
+  status?: (typeof STATUSES)[number];
 }

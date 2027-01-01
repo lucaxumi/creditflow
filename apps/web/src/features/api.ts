@@ -32,7 +32,8 @@ export function useApi(accessToken: string) {
     }
     if (!response.ok) throw new ApiError(response.status);
     if (response.status === 204) return undefined as T;
-    if (path.endsWith('/content')) return (await response.blob()) as T;
+    if (path.endsWith('/content') || path.startsWith('/reports/export'))
+      return (await response.blob()) as T;
     return (await response.json()) as T;
   }, []);
 }

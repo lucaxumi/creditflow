@@ -52,6 +52,15 @@ export function Reports({ accessToken, role }: { accessToken: string; role: stri
     setAudit({ ...next, items: [...(previous?.items ?? []), ...next.items] });
   }
 
+  async function download(format: 'xlsx' | 'pdf') {
+    const blob = await api<Blob>('/reports/export?format=' + format);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'solicitudes.' + format;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   useEffect(() => {
     void run(async () => setData(await api<Operations>('/reports/operations')));
     // Load once per session.
@@ -84,6 +93,15 @@ export function Reports({ accessToken, role }: { accessToken: string; role: stri
           </ul>
         </>
       )}
+      <p>
+        Solicitudes creadas en los últimos 30 días:{' '}
+        <button className="link" type="button" onClick={() => void run(() => download('xlsx'))}>
+          Descargar Excel
+        </button>{' '}
+        <button className="link" type="button" onClick={() => void run(() => download('pdf'))}>
+          Descargar PDF
+        </button>
+      </p>
       {role === 'AUDITOR' && (
         <>
           <h3>Auditoría</h3>

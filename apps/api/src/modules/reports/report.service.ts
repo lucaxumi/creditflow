@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../infrastructure/persistence/prisma.service';
 import type { Principal } from '../identity/identity.service';
 import { appendEvent, requireActor } from '../shared/authorized-transaction';
-import type { AuditQueryDto, OverdueQueryDto, PeriodQueryDto } from './report.dto';
+import type { AuditQueryDto, ExportQueryDto, OverdueQueryDto, PeriodQueryDto } from './report.dto';
 
 const DAY = 86_400_000;
+const EXPORT_LIMIT = 2000;
 const unavailable = () => new NotFoundException('Cursor unavailable');
 
 // Half-open interval [from, to). Defaults to the last 30 days.
@@ -107,6 +108,38 @@ export class ReportService {
           onTime: sla!.on_time,
           onTimePct: sla!.closed ? Math.round((sla!.on_time * 10000) / sla!.closed) / 100 : null,
         },
+      };
+    });
+  }
+
+  async applicationsTable(actor: Principal, query: ExportQueryDto, correlation: string) {
+    const { from, to } = period(query);
+    return this.db.$transaction(async (tx) => {
+      await requireActor(tx, actor, ['SUPERVISOR', 'AUDITOR']);
+      const found = await tx.applications.findMany({
+        where: {
+          created_at: { gte: from, lt: to },
+          ...(query.status ? { status: query.status } : {}),
+        },
+        include: { rel_5_application_revisions: { select: { amount: true, term_months: true } } },
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        take: EXPORT_LIMIT + 1,
+      });
+      // Never hand out a silently truncated report.
+      if (found.length > EXPORT_LIMIT)
+        throw new BadRequestException('Too many rows: narrow the period or filter by status');
+      await appendEvent(tx, actor, 'REPORT', randomUUID(), 'REPORT_EXPORTED', correlation);
+      return {
+        title: 'CreditFlow - Solicitudes (DATOS SIMULADOS)',
+        subtitle: `Generado ${new Date().toISOString()} | Creadas desde ${from.toISOString()} hasta ${to.toISOString()} | Estado: ${query.status ?? 'todos'} | Registros: ${found.length}`,
+        headers: ['Solicitud', 'Estado', 'Monto COP', 'Plazo (meses)', 'Creada'],
+        rows: found.map((a) => [
+          a.id.slice(0, 8),
+          a.status,
+          a.rel_5_application_revisions.amount.toNumber(),
+          a.rel_5_application_revisions.term_months,
+          a.created_at.toISOString().slice(0, 10),
+        ]),
       };
     });
   }
